@@ -1,238 +1,267 @@
 import Breaker
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 namespace Hood
-open Finset Real Classical Filter Topology
+open Real Finset
+open Classical
 noncomputable section
-variable {P I : Type} [Fintype I]
 
-lemma midpoint {z : ℝ} (hz : 0 < z) : 1/(z+1/2) ≤ log (1+1/z) := by
-  let x := 1/(2*z+1)
-  have h : x < 1 := (div_lt_iff₀ (by positivity : 0 < 2*z+1)).mpr (by linarith)
-  have u := sum_range_le_log_div (by unfold x; positivity) h 1
-  have eq : (1+x)/(1-x) = 1+1/z := by
-    rw [div_eq_iff (by linarith : 1-x ≠ 0)]
-    unfold x
-    field_simp
-    ring
-  rw [eq] at u
-  norm_num at u
-  rw [show 1/(z+1/2) = 2*x by unfold x; field_simp]
-  rw [one_div z]
+lemma root_correction {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (sq : b^2 = a^2+1) :
+    2*(b-a) + (1/a-1/b)/2 ≤ 1/a := by
+  field_simp
+  have pos := add_pos ha hb
+  have eq : (b-a)*(a+b) = 1 := by nlinarith
+  have all : 4*a*b*(b-a) ≤ a+b := by
+    apply le_of_mul_le_mul_right _ pos
+    rw [mul_assoc (4*a*b),eq]
+    nlinarith [sq_nonneg (b-a)]
   linarith
 
-/-- Rational bounds suffice for the two logarithms in the endpoint proof. -/
-private lemma taylor {x : ℝ} (h : 0 ≤ x) :
-    (∑ i ∈ range 6, (x/16)^i / (Nat.factorial i : ℝ))^16 ≤ exp x := by
-  have a := pow_le_pow_left₀ (by positivity)
-    (sum_le_exp_of_nonneg (show 0 ≤ x/16 by positivity) 6) 16
-  rw [← exp_nat_mul,show (16:ℕ)*(x/16) = x by push_cast; ring] at a
-  exact a
-
-lemma log₁ : log 101762 < 11.533 := by
-  apply (log_lt_iff_lt_exp (by norm_num)).mpr
-  apply lt_of_lt_of_le _ (taylor (by norm_num))
-  norm_num [sum_range_succ,Nat.factorial]
-
-lemma log₂ : log 2337 < 7.758 := by
-  apply (log_lt_iff_lt_exp (by norm_num)).mpr
-  apply lt_of_lt_of_le _ (taylor (by norm_num))
-  norm_num [sum_range_succ,Nat.factorial]
-
-private lemma cost_linear {n : ℝ} (hn : 319 ≤ n) :
-    initialCost n n ≤ 35.6 + 6*log (n/319) := by
-  let t := n/319
-  have ht : 1 ≤ t := by unfold t; linarith
-  have tp : 0 < t := zero_lt_one.trans_le ht
-  have eq : n = 319*t := by unfold t; ring
-  have le : n*n+1 ≤ 101762*t^2 := by rw [eq]; nlinarith
-  have l := log_le_log (by nlinarith) le
-  rw [log_mul (by norm_num) (by positivity),log_pow] at l
-  unfold initialCost
-  rw [log_pow]
-  change 1 + _ ≤ 35.6+6*log t
-  push_cast at *
-  linarith [log₁]
-
-private lemma label_linear {n L : ℝ} (hn : 319 ≤ n) (hp : 0 < L)
-    (hl : L ≤ 35.6 + 6*log (n/319)) :
-    log (1+(n+0.001)/5*(L+1)) ≤ 7.758 + 2*log (n/319) := by
-  let t := n/319
-  have ht : 1 ≤ t := by unfold t; linarith
-  have tp : 0 < t := zero_lt_one.trans_le ht
-  have np : 0 < n := by linarith
-  have hu := log_nonneg ht
-  have scale : (n+0.001)/5 ≤ (319.001/5)*t := by unfold t; linarith
-  have major : 1+(n+0.001)/5*(L+1) ≤ 2337*t*(1+log t) := by
-    have m : L+1 ≤ 36.6+6*log t := by change L ≤ 35.6 + 6*log t at hl; linarith
-    nlinarith only [ht,mul_nonneg tp.le hu,mul_le_mul scale m (by linarith) (by positivity)]
-  refine (log_le_log (by positivity) major).trans ?_
-  rw [log_mul (by positivity) (by positivity),log_mul (by norm_num) tp.ne']
-  change _ ≤ 7.758 + 2*log t
-  linarith [log₂,log_le_sub_one_of_pos (show 0 < 1+log t by positivity)]
-
-lemma linear_test {n : ℝ} (hn : 319 ≤ n) :
-    Criterion n n (1000*n^2) (5000*n) (initialCost n n) := by
-  let L := initialCost n n
-  let z := (1+1/(1000*n))*L+5
-  let u := log (n/319)
-  have np : 0 < n := by linarith
-  have hu : 0 ≤ u := log_nonneg (by linarith)
-  have l : 0 < L := by
-    unfold L initialCost
-    have hi : 1 ≤ (n*n+1)^3 := one_le_pow₀ (by nlinarith)
-    linarith [log_nonneg hi]
-  have zp : 0 < z := by unfold z; positivity
-  have hl : L ≤ 35.6+6*u := cost_linear hn
-  have a : z+1/2 ≤ 41.11+7*u := by
-    have tiny : 1/(1000*n) ≤ 1/319000 := (div_le_iff₀ (by positivity)).mpr (by linarith)
-    unfold z
-    nlinarith [mul_le_mul_of_nonneg_right tiny l.le]
-  have b := label_linear hn l hl
-  have prod : (41.11+7*u)*(7.758+2*u) < n := by
-    have m := quadratic_le_exp_of_nonneg hu
-    rw [show exp u = n/319 from exp_log (by positivity)] at m
-    nlinarith
-  have k : 1000*n^2/budget n (1000*n^2) (5000*n) L = 1/z := by
-    have pos : 0 < budget n (1000*n^2) (5000*n) L := by unfold budget; positivity
-    rw [div_eq_div_iff pos.ne' zp.ne']
-    unfold budget z
-    field_simp
-    ring
-  unfold Criterion
-  change log (1+(1000*n^2+n)/(5000*n) * min n (L+1)) < n * log (1+1000*n^2/budget n _ _ L)
-  rw [k,show (1000*n^2+n)/(5000*n) = (n+0.001)/5 by field_simp; ring]
-  refine lt_of_le_of_lt (log_le_log (by positivity)
-    (add_le_add_right (mul_le_mul_of_nonneg_left (min_le_right n (L+1))
-      (show 0 ≤ (n+0.001)/5 by positivity)) _)) ?_
-  refine lt_of_le_of_lt b (lt_of_lt_of_le ?_ (mul_le_mul_of_nonneg_left (midpoint zp) np.le))
-  rw [← mul_div_assoc,mul_one,lt_div_iff₀ (by positivity),mul_comm]
-  exact lt_of_le_of_lt (mul_le_mul_of_nonneg_right a (by positivity)) prod
-
-/-- Problem 2.14 for every n from 319 onwards. -/
-theorem breaker_degree_n (n : ℕ) (hn : 319 ≤ n)
-    (X : Finset P) (A : I → Finset P) (sub : ∀ i, A i ⊆ X) (size : ∀ i, n ≤ (A i).card)
-    (deg : ∀ x ∈ X, (univ.filter fun i => x ∈ A i).card ≤ n) : EitherStart X A := by
-  have np : 0 < n := by omega
-  apply wins np (s:=5000*n) (K:=1000*n^2) (by positivity) (by positivity)
-    le_rfl _ X A sub size deg
-  push_cast
-  exact linear_test (by exact_mod_cast hn)
-
-/-- Divide each logarithm by x = √n. This upper bound is independent of D. -/
-private def major (c x : ℝ) := c + log 4 / x + 2 * (log x / x)
-
-private lemma eventually_small {c : ℝ} (hc : 3*c^2 < 1) :
-    ∀ᶠ x : ℝ in atTop, ((1+1/x^2)*(3*major c x) + (3/2)/x) * major c x < 1 := by
-  have h : Tendsto (major c) atTop (𝓝 c) := by
-    have hlog : Tendsto (fun x : ℝ => log x / x) atTop (𝓝 0) :=
-      isLittleO_log_id_atTop.tendsto_div_nhds_zero
-    have hc' : Tendsto (fun _ : ℝ => c) atTop (𝓝 c) := tendsto_const_nhds
-    unfold major
-    simpa using
-      ((hc'.add ((tendsto_id : Tendsto (fun x : ℝ => x) atTop atTop).const_div_atTop (log 4))).add (hlog.const_mul 2))
-  have h2 : Tendsto (fun x : ℝ => 1+1/x^2) atTop (𝓝 1) := by
-    simpa using (((tendsto_pow_atTop (by decide : (2:ℕ) ≠ 0)).const_div_atTop
-      (1:ℝ)).const_add 1)
-  have h3 := ((h2.mul (h.const_mul 3)).add ((tendsto_id : Tendsto (fun x : ℝ => x) atTop atTop).const_div_atTop (3/2:ℝ))).mul h
-  exact h3.eventually (gt_mem_nhds (by nlinarith))
-
-private lemma compare_logs {c x D : ℝ} (hx : 1 ≤ x) (hd : 1 ≤ D)
-    (bound : D ≤ exp (c*x)) :
-    log (1+D*x^2+D) ≤ major c x * x ∧ lambda (x^2) D ≤ 3*(major c x * x) := by
-  have xp : 0 < x := by linarith
-  have dp : 0 < D := by linarith
-  have one : 1 ≤ x^2 := by nlinarith
-  have big : D ≤ D*x^2 := by nlinarith
-  have more := mul_le_mul_of_nonneg_right bound (sq_nonneg x)
-  have val : log (4 * exp (c*x) * x^2) = major c x * x := by
-    rw [log_mul (by positivity) (by positivity),log_mul (by norm_num) (by positivity),
-        log_exp,log_pow]
-    unfold major
+lemma root_from_three (m : ℕ) (hm : 3 ≤ m) :
+    rootSum 3 + 2*(√((m:ℝ)+1)-2) + (1/2-1/√((m:ℝ)+1))/2 ≤ rootSum m := by
+  induction m,hm using Nat.le_induction with
+  | base =>
+    have sq : √(4:ℝ) = 2 := by rw [show (4:ℝ) = 2^2 by norm_num,sqrt_sq (by norm_num)]
+    norm_num [sq]
+  | succ m _ ih =>
+    have sq : √((m:ℝ)+1+1)^2 = √((m:ℝ)+1)^2+1 := by
+      rw [sq_sqrt (by positivity),sq_sqrt (by positivity)]
+    have step := root_correction (by positivity) (by positivity) sq
+    rw [show rootSum (m+1) = rootSum m + 1/√((m:ℝ)+1) from rfl]
     push_cast
-    field_simp
-    ring
-  rw [← val]
-  constructor
-  · apply log_le_log (by positivity)
     linarith
-  · unfold lambda
-    rw [show 3*log (4 * exp (c*x) * x^2) = log ((4 * exp (c*x) * x^2)^3)
-        by rw [log_pow]; norm_num]
-    apply log_le_log (by positivity)
+
+lemma root78 : (16.2535:ℝ) ≤ rootSum 78 := by
+  have e2 : (0.707:ℝ) ≤ 1/√2 := by
+    rw [le_div_iff₀ (by positivity)]
+    nlinarith [Real.sqrt_le_left (by norm_num : (0:ℝ) ≤ 1.4143) |>.mpr
+      (by norm_num : (2:ℝ) ≤ 1.4143^2)]
+  have e3 : (0.577:ℝ) ≤ 1/√3 := by
+    rw [le_div_iff₀ (by positivity)]
+    nlinarith [Real.sqrt_le_left (by norm_num : (0:ℝ) ≤ 1.733) |>.mpr
+      (by norm_num : (3:ℝ) ≤ 1.733^2)]
+  have z : (2.284:ℝ) ≤ rootSum 3 := by
+    norm_num [rootSum]
+    rw [one_div] at e2 e3
+    linarith
+  have a : (8.888:ℝ) ≤ √79 := (le_sqrt (by norm_num) (by norm_num)).mpr (by norm_num)
+  have b : (1:ℝ)/√79 ≤ 0.113 := by
+    rw [div_le_iff₀ (by positivity)]
+    linarith
+  have l := root_from_three 78 (by decide)
+  rw [show ((78:ℕ):ℝ)+1 = 79 by norm_num] at l
+  linarith
+
+lemma log79 : log 79 ≤ 4.373 := by
+  have eq : (79:ℝ) ≤ 2^6*(1.0267:ℝ)^8 := by norm_num
+  have lg := log_le_log (by norm_num) eq
+  rw [log_mul (by norm_num) (by norm_num),log_pow,log_pow] at lg
+  norm_num at lg
+  linarith [log_two_lt_d9,log_le_sub_one_of_pos (by norm_num : (0:ℝ)<1.0267)]
+
+lemma harm_after_four (k : ℕ) (hk : 4 ≤ k) :
+    harm k ≤ 25/12 + log k - 2*log 2 := by
+  induction k,hk using Nat.le_induction with
+  | base =>
+    have eq : log 4 = 2*log 2 := by
+      rw [show (4:ℝ)=2^2 by norm_num,log_pow];norm_num
+    norm_num [harm,eq]
+  | succ k hk ih =>
+    have pos : (0:ℝ) < k := by exact_mod_cast (show 0 < k by omega)
+    have lf := log_fraction pos
+    rw [show (1:ℝ)+1/k=((k:ℝ)+1)/k by field_simp,log_div (by positivity) pos.ne'] at lf
+    rw [harm,Nat.cast_add,Nat.cast_one]
+    linarith
+
+lemma harm78 : harm 78 ≤ 5.071 := by
+  have e := harm_after_four 78 (by decide)
+  have h := log_le_log (by positivity) (show ((78:ℕ):ℝ) ≤ 79 by norm_num)
+  have a : (0.693:ℝ) < log 2 := by linarith [log_two_gt_d9]
+  apply le_trans e
+  calc
+    _ ≤ 25/12 + (4.373:ℝ) - 2*0.693 := by gcongr; exact h.trans log79
+    _ ≤ _ := by norm_num
+
+lemma easy_budget (n : ℕ) (hn : 79 ≤ n) :
+    1.388 + 3/6000 + (6+2*(11/6)^2)*log n + harm (n-1)/2 ≤
+      2*(11/6)*rootSum (n-1) := by
+  induction n,hn using Nat.le_induction with
+  | base =>
+    rw [show 79-1 = (78:ℕ) from rfl, show ((79:ℕ):ℝ) = 79 by norm_num]
+    linarith only [log79,harm78,root78]
+  | succ n hn ih =>
+    have pn : (0:ℝ) < n := by exact_mod_cast (show 0 < n by omega)
+    have big : (64:ℝ) ≤ n := by exact_mod_cast (show 64 ≤ n by omega)
+    have low : (8:ℝ) ≤ √(n:ℝ) := (le_sqrt (by norm_num) pn.le).mpr (by linarith)
+    have lg := log_le_sub_one_of_pos (show 0 < ((n:ℝ)+1)/n by positivity)
+    rw [log_div (by positivity) pn.ne', show ((n:ℝ)+1)/n-1 = 1/n by field_simp;ring] at lg
+    have up : 14/(n:ℝ) ≤ 2*(11/6)*(1/√(n:ℝ)) := by
+      have rt := sqrt_pos.mpr pn
+      field_simp
+      nlinarith [sq_sqrt pn.le]
+    have a : harm n = harm (n-1) + 1/n := by
+      have q := harm.eq_2 (n-1)
+      rw [show (n-1).succ=n by omega] at q
+      rw [q,show ((n-1:ℕ):ℝ)+1 = n by rw [Nat.cast_sub (by omega : 1 ≤ n),Nat.cast_one];ring]
+    have b : rootSum n = rootSum (n-1) + 1/√(n:ℝ) := by
+      have q := rootSum.eq_2 (n-1)
+      rw [show (n-1).succ=n by omega] at q
+      rw [q,show ((n-1:ℕ):ℝ)+1 = n by rw [Nat.cast_sub (by omega : 1 ≤ n),Nat.cast_one];ring]
+    rw [Nat.add_sub_cancel,Nat.cast_add,Nat.cast_one,a,b]
+    rw [show (14:ℝ)/n = 14*(1/n) by ring] at up
+    linarith only [up,lg,ih,one_div_pos.mpr pn]
+
+lemma sufficient79 (n : ℕ) (hn : 79 ≤ n) : Good n n (11/6) := by
+  have pn : (0:ℝ) < n := by exact_mod_cast (show 0 < n by omega)
+  have lb : (79:ℝ) ≤ n := by exact_mod_cast hn
+  have plus : log ((n:ℝ)*n+1) ≤ 2*log n + 1/6000 := by
+    have up := log_le_sub_one_of_pos (show 0 < ((n:ℝ)*n+1)/(n*n) by positivity)
+    rw [log_div (by positivity) (by positivity),log_mul pn.ne' pn.ne'] at up
+    have frac : ((n:ℝ)*n+1)/(n*n)-1 ≤ 1/6000 := by
+      field_simp
+      nlinarith
+    linarith
+  have b4 : log 4 ≤ 1.388 := by
+    rw [show (4:ℝ)=2^2 by norm_num,log_pow]
+    norm_num
+    linarith [log_two_lt_d9]
+  unfold Good base
+  rw [log_mul (by norm_num) (by positivity),log_pow,log_mul pn.ne' pn.ne']
+  rw [show ((3:ℕ):ℝ) = 3 by norm_num]
+  linarith only [b4,plus,easy_budget n hn]
+
+/-- Theorem 1, second part. Degree at most n suffices from n = 79. -/
+theorem breaker_degree_n {P I : Type} [Fintype I] {n : ℕ} (hn : 79 ≤ n)
+    (X : Finset P) (A : I → Finset P) (sub : ∀ i, A i ⊆ X) (size : ∀ i, n ≤ (A i).card)
+    (deg : ∀ x ∈ X, (univ.filter fun i => x ∈ A i).card ≤ n) : EitherStart X A :=
+  wins_at (by omega) (by omega) (r:=11/6) (by norm_num) (sufficient79 n hn) X A sub size deg
+
+lemma harm_nn (k : ℕ) : 0 ≤ harm k := by
+  induction k with
+  | zero => simp [harm]
+  | succ k ih => rw [harm]; positivity
+
+lemma harm_high {n : ℕ} (h : 1 ≤ n) : harm n ≤ 1 + log n := by
+  induction n,h using Nat.le_induction with
+  | base => norm_num [harm]
+  | succ k hk ih =>
+    have pos : 0 < (k:ℝ) := by exact_mod_cast hk
+    have hf := log_fraction pos
+    have eq : (1:ℝ)+1/k = ((k:ℝ)+1)/k := by field_simp
+    rw [eq,log_div (by positivity) pos.ne'] at hf
+    rw [harm,Nat.cast_add,Nat.cast_one]
+    linarith
+
+lemma root_low (n : ℕ) : 2*√((n:ℝ)+1)-2 ≤ rootSum n := by
+  induction n with
+  | zero => simp [rootSum]
+  | succ k ih =>
+    have pos : 0 < (k:ℝ)+1 := by positivity
+    have step : 2*(√((k:ℝ)+1+1)-√((k:ℝ)+1)) ≤ 1/√((k:ℝ)+1) := by
+      rw [le_div_iff₀ (sqrt_pos.mpr pos)]
+      nlinarith [sq_nonneg (√((k:ℝ)+1+1)-√((k:ℝ)+1)),sq_sqrt pos.le,
+        sq_sqrt (show 0 ≤ (k:ℝ)+1+1 by positivity)]
+    rw [rootSum,Nat.cast_add,Nat.cast_one]
+    linarith
+
+lemma slow_log {x : ℝ} (h : 0 < x) : log x ≤ 4 * √√x := by
+  have eq : (√√x)^4 = x := by
+    rw [show 4 = 2*2 by rfl,pow_mul,sq_sqrt (sqrt_nonneg _),sq_sqrt h.le]
+  have a := log_pow (√√x) 4
+  rw [eq] at a
+  norm_num at a
+  linarith [log_le_sub_one_of_pos (sqrt_pos.mpr (sqrt_pos.mpr h))]
+
+/-- The second factor of the test. The bound is crude, with n^(1/4) replacing log n. -/
+lemma second_factor {n D : ℕ} (hn : 2 ≤ n) (hd : 1 ≤ D) :
+    log (4*((D:ℝ)*n+1)^3) + harm (n-1)/2 ≤ 3*log D + 46*√√(n:ℝ) := by
+  have un : (1:ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
+  have ud : (1:ℝ) ≤ D := by exact_mod_cast hd
+  have pn : (0:ℝ) < n := by linarith
+  have pd : (0:ℝ) < D := by linarith
+  have u := one_le_sqrt.mpr (one_le_sqrt.mpr un)
+  have le : 4*((D:ℝ)*n+1)^3 ≤ 32 * (D:ℝ)^3 * n^3 := by
+    have hd' : (D:ℝ)*n+1 ≤ 2*((D:ℝ)*n) := by nlinarith [one_le_mul_of_one_le_of_one_le ud un]
     calc
-      _ ≤ (2*(D*x^2+1))^3 := by
-        rw [mul_pow]
-        gcongr
-        norm_num
-      _ ≤ _ := by apply pow_le_pow_left₀ (by positivity); linarith
-
-private lemma asymptotic_test {c x D : ℝ} (hx : 1 ≤ x) (hd : 1 ≤ D)
-    (bound : D ≤ exp (c*x))
-    (small : ((1+1/x^2)*(3*major c x) + (3/2)/x) * major c x < 1) :
-    log (1+D*x^2+D) < x^2 * log (1+D*x^2/((D*x^2+D)*lambda (x^2) D+D*x^2)) := by
-  have xp : 0 < x := by linarith
-  have dp : 0 < D := by linarith
-  obtain ⟨lb,la⟩ := compare_logs hx hd bound
-  let z := (1+1/x^2)*lambda (x^2) D + 1
-  have ll : 0 ≤ lambda (x^2) D := by
-    apply log_nonneg
-    have one : 1 ≤ (D*x^2+1)^3 := one_le_pow₀ (by nlinarith [mul_nonneg dp.le (sq_nonneg x)])
+      _ ≤ 4 * (2*((D:ℝ)*n))^3 := by gcongr
+      _ = _ := by ring
+  have lg : log (4*((D:ℝ)*n+1)^3) ≤ log 32 + 3*log D + 3*log n := by
+    apply (log_le_log (by positivity) le).trans_eq
+    rw [log_mul (by positivity) (by positivity),log_mul (by norm_num) (by positivity),
+      log_pow,log_pow]
+    norm_num
+  have h1 : harm (n-1) ≤ 1 + log n := by
+    apply (harm_high (show 1 ≤ n-1 by omega)).trans
+    have p : (0:ℝ) < ((n-1:ℕ):ℝ) := by exact_mod_cast (show 0 < n-1 by omega)
+    have := log_le_log p (show ((n-1:ℕ):ℝ) ≤ n by exact_mod_cast Nat.sub_le n 1)
     linarith
-  have zp : 0 < z := by unfold z; positivity
-  have zz : D*x^2/((D*x^2+D)*lambda (x^2) D+D*x^2) = 1/z := by
-    rw [div_eq_div_iff (by positivity) zp.ne']
-    unfold z
-    field_simp
-  rw [zz]
-  refine lt_of_lt_of_le ?_ (mul_le_mul_of_nonneg_left (midpoint zp) (sq_nonneg _))
-  rw [← mul_div_assoc,mul_one,lt_div_iff₀ (by positivity)]
-  have up : z+1/2 ≤ ((1+1/x^2)*(3*major c x)+(3/2)/x)*x := by
-    unfold z
-    have h := mul_le_mul_of_nonneg_left la (show 0 ≤ 1+1/x^2 by positivity)
-    rw [add_mul (a:=(1+1/x^2)*(3*major c x)),div_mul_cancel₀ _ xp.ne']
-    linarith
-  have lp : 0 ≤ log (1+D*x^2+D) := log_nonneg (by nlinarith [mul_nonneg dp.le (sq_nonneg x)])
-  have mm := lp.trans lb
-  refine lt_of_le_of_lt (mul_le_mul lb up (by positivity) mm) ?_
-  nlinarith only [mul_lt_mul_of_pos_right small (sq_pos_of_pos xp)]
+  linarith [log_le_sub_one_of_pos (show (0:ℝ) < 32 by norm_num),slow_log pn]
 
-/-- Theorem 1. The cutoff depends only on c, before any board or index type is chosen. -/
-theorem breaker_exp_sqrt (c : ℝ) (hc : c < 1/√3) :
+lemma polynomial_step {c u : ℝ} (hu : 1 ≤ u)
+    (room : 58*c+192 ≤ (4-3*c^2)*u) :
+    (c*u^2+4*u)*(3*(c*u^2)+46*u) ≤ (2*u^2-2)^2 := by
+  have h := mul_le_mul_of_nonneg_right room (show 0 ≤ u^3 by positivity)
+  linarith [mul_le_mul_of_nonneg_right hu (sq_nonneg u)]
+
+lemma growth_test {c : ℝ} {D n : ℕ} (hc : 0 ≤ c) (hn : 2 ≤ n) (hd : 1 ≤ D)
+    (bound : (D:ℝ) ≤ exp (c * √(n:ℝ)))
+    (room : 58*c+192 ≤ (4-3*c^2)*√√(n:ℝ)) : Test n D := by
+  have un : (1:ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
+  have pn : (0:ℝ) < n := by linarith
+  have pd : (0:ℝ) < D := by exact_mod_cast hd
+  have lg := log_le_log pd bound
+  rw [log_exp] at lg
+  have h := polynomial_step (one_le_sqrt.mpr (one_le_sqrt.mpr un)) room
+  rw [sq_sqrt (sqrt_nonneg _)] at h
+  have low := root_low (n-1)
+  rw [Nat.cast_sub (show 1 ≤ n by omega),Nat.cast_one,sub_add_cancel] at low
+  have first : log ((D:ℝ)*n) ≤ c*√(n:ℝ) + 4*√√(n:ℝ) := by
+    rw [log_mul pd.ne' pn.ne']
+    linarith [slow_log pn]
+  have nn : 0 ≤ log (4*((D:ℝ)*n+1)^3) + harm (n-1)/2 := by
+    have a : 0 ≤ log (4*((D:ℝ)*n+1)^3) := log_nonneg (by
+      have b : (1:ℝ) ≤ ((D:ℝ)*n+1)^3 := one_le_pow₀ (by linarith [mul_pos pd pn])
+      linarith)
+    linarith [harm_nn (n-1)]
+  unfold Test
+  calc
+    _ ≤ (c*√(n:ℝ)+4*√√(n:ℝ))*(3*(c*√(n:ℝ))+46*√√(n:ℝ)) :=
+      mul_le_mul first (by linarith [second_factor hn hd]) nn (by positivity)
+    _ ≤ _ := h.trans (pow_le_pow_left₀ (by linarith [one_le_sqrt.mpr un]) low 2)
+
+/-- Theorem 1, first part. The cutoff depends only on c. The degree, board and family come later. -/
+theorem breaker_exp_sqrt (c : ℝ) (hc : c < 2/√3) :
     ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∀ D : ℕ, (D:ℝ) ≤ exp (c * √n) →
     ∀ {P I : Type} [Fintype I] (X : Finset P) (A : I → Finset P),
     (∀ i, A i ⊆ X) → (∀ i, n ≤ (A i).card) →
     (∀ x ∈ X, (univ.filter fun i => x ∈ A i).card ≤ D) → EitherStart X A := by
   let a := max c 0
   have ap : 0 ≤ a := le_max_right _ _
-  have ah : a < 1/√3 := max_lt hc (by positivity)
-  have ha : 3*a^2 < 1 := by
-    have e := (lt_div_iff₀ (by positivity : 0 < √3)).mp ah
-    have m : (a*√3)^2 < 1^2 := by gcongr
-    rwa [mul_pow,sq_sqrt (by norm_num),one_pow,mul_comm] at m
-  have tend : Tendsto (fun n : ℕ => √(n:ℝ)) atTop atTop :=
-    tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
-  obtain ⟨N,hN⟩ := eventually_atTop.mp (tend.eventually (eventually_small ha))
-  refine ⟨max 1 N,?_⟩
-  intro n hn D hD P I inst X A sub size deg
-  have np : 0 < n := (le_max_left 1 N).trans hn
-  have xp : (1:ℝ) ≤ √(n:ℝ) := by
-    rw [Real.le_sqrt (by norm_num) (by positivity),one_pow]
-    exact_mod_cast np
-  let d := max D 1
-  have hd : 1 ≤ d := le_max_right _ _
-  have bound : (d:ℝ) ≤ exp (a * √n) := by
-    unfold d
+  have ah : a < 2/√3 := max_lt hc (by positivity)
+  have hg : 0 < 4-3*a^2 := by
+    have h := (lt_div_iff₀ (by positivity : (0:ℝ) < √3)).mp ah
+    have sq := pow_lt_pow_left₀ h (by positivity) (show (2:ℕ) ≠ 0 by decide)
+    rw [mul_pow,sq_sqrt (by norm_num)] at sq
+    linarith
+  let u := (58*a+192)/(4-3*a^2)
+  have hu : 0 ≤ u := by unfold u; positivity
+  obtain ⟨N,hN⟩ := exists_nat_gt ((u^2)^2)
+  refine ⟨N+2,?_⟩
+  intro n nn D hD P I inst X A sub size deg
+  have hn : 2 ≤ n := by omega
+  have un : (N:ℝ) ≤ n := by exact_mod_cast (show N ≤ n by omega)
+  have le : u ≤ √√(n:ℝ) :=
+    (Real.le_sqrt hu (sqrt_nonneg _)).mpr
+      ((Real.le_sqrt (sq_nonneg u) (by positivity)).mpr (hN.le.trans un))
+  have room := (div_le_iff₀ hg).mp le
+  rw [mul_comm _ (4-3*a^2)] at room
+  have hd : 1 ≤ max D 1 := le_max_right _ _
+  have bound : ((max D 1 : ℕ):ℝ) ≤ exp (a * √n) := by
     rw [Nat.cast_max,Nat.cast_one]
     refine max_le (hD.trans (exp_le_exp.mpr ?_)) (one_le_exp (by positivity))
     exact mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity)
-  have test := asymptotic_test xp (by exact_mod_cast hd) bound (hN n ((le_max_right 1 N).trans hn))
-  rw [sq_sqrt (by positivity)] at test
-  apply finite_bound np (K:=d*n) (D:=d) (by positivity) _ X A sub size
+  exact wins hn hd (growth_test ap hn hd bound room) X A sub size
     (fun x hx => (deg x hx).trans (le_max_left _ _))
-  push_cast
-  exact test
-
 end
 end Hood
 #print axioms Hood.breaker_degree_n

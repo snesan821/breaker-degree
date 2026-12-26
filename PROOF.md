@@ -2,26 +2,21 @@
 
 Let $X$ be a finite board with a finite indexed family of winning sets, each of size at least $n\ge1$. A point belongs to at most $D$ sets, counting repetitions. Players alternately claim one free point. Maker wins immediately on completing a set. Otherwise Breaker wins.
 
-**Theorem.** For every real $c<1/\sqrt3$, Breaker wins if $n$ is sufficiently large in terms of $c$ and $D\le e^{c\sqrt n}$. For every $n\ge319$, Breaker wins if $D\le n$. Both assertions hold for either starting order.
+**Theorem 1.** For every real $c<2/\sqrt3$, Breaker wins if $n$ is sufficiently large in terms of $c$ and $D\le e^{c\sqrt n}$. For every $n\ge79$, Breaker wins if $D\le n$. Both assertions hold for either starting order.
 
 ## Finite test
 
-All logarithms are natural. Let $K,s$ be positive integers and put $B=K+D$, $M=(Dn+1)^3$ and $L=1+\log M$. For any real $\lambda\ge L$, the following inequality suffices for Breaker.
+All logarithms are natural. Write $h(k)=1+\frac12+\dots+\frac1k$ and $T(k)=1+\frac1{\sqrt2}+\dots+\frac1{\sqrt k}$, with $h(0)=T(0)=0$.
+
+**Theorem 2.** Let $n\ge2$, $D\ge1$ and $M=(Dn+1)^3$. Breaker wins, whoever starts, if
 
 $$
-n\log\left(1+\frac K{B\lambda+Ds}\right)>
-\log\left(1+\frac Bs\min\lbrace n,\lambda+1\rbrace\right). \qquad\text{(1)}
+\log(Dn)\left(\log(4M)+\frac{h(n-1)}2\right)\le T(n-1)^2. \qquad\text{(A)}
 $$
 
-With $s=n$ and $\Lambda=\log(4M)>L$, a simpler sufficient condition is
+## One choice for all sets
 
-$$
-n\log\left(1+\frac K{(K+D)\Lambda+Dn}\right)>\log(1+K+D). \qquad\text{(2)}
-$$
-
-## One choice for every subfamily
-
-We give the polynomial argument of [Chen, Chen and Yang](AUDIT.md) in the form needed here. For a finite graph on $V$ write $N[v]$ for a closed neighbourhood. Nonnegative weights $p$ are **safe** if for every $S\subseteq V$,
+This is the argument of [Chen, Chen and Yang](AUDIT.md) in the form needed here. For a finite graph on $V$ write $N[v]$ for a closed neighbourhood. Nonnegative weights $p$ are **safe** if for every $S\subseteq V$,
 
 ```math
 Q_S=\sum_{\substack{I\subseteq S\\ I\ \mathrm{independent}}}\prod_{v\in I}(-p_v)>0.
@@ -30,84 +25,77 @@ Q_S=\sum_{\substack{I\subseteq S\\ I\ \mathrm{independent}}}\prod_{v\in I}(-p_v)
 Splitting the sum according to membership of $v\in S$ gives
 
 $$
-Q_S=Q_{S\setminus\lbrace v\rbrace}-p_v Q_{S\setminus N[v]}. \qquad\text{(3)}
+Q_S=Q_{S\setminus\lbrace v\rbrace}-p_v Q_{S\setminus N[v]}. \qquad\text{(1)}
 $$
 
-**Initialization.** If every closed neighbourhood has size at most $M$, the weights $e^{-\lambda}$ are safe. Put $r=e^{-1/M}$. Starting with $Q_\varnothing=1$, induct on the size of $S$ to prove $Q_S\ge rQ_{S\setminus\lbrace v\rbrace}>0$. From $S\setminus\lbrace v\rbrace$ delete at most $M-1$ neighbours of $v$ one at a time. The induction hypothesis bounds the resulting polynomial by $r^{-(M-1)}Q_{S\setminus\lbrace v\rbrace}$. Now apply (3) and $e^{-\lambda}r^{-(M-1)}\le r/M\le1-r$, where the last inequality follows from $e^{1/M}\ge1+1/M$.
+Replacing some weights by zero keeps a vector safe, since $Q_S$ becomes the polynomial of a subset of $S$.
 
-**Choice.** Start with safe weights. Consider a finite nonempty list of nonnegative updates, all changing only coordinates in a common clique. If the average of each coordinate is at most its old value, one update is safe.
+**Start.** If every closed neighbourhood has size at most $M$, all weights in $[0,1/(4M)]$ are safe. By induction on the size of $S$ we show $Q_S\ge(1-\frac1{2M})Q_{S\setminus\lbrace v\rbrace}>0$, starting from $Q_\varnothing=1$. Delete the at most $M-1$ remaining neighbours of $v$ from $S\setminus\lbrace v\rbrace$ one at a time. Since $(1-\frac1{2M})^{M-1}\ge\frac12$, the induction hypothesis gives $Q_{S\setminus N[v]}\le2Q_{S\setminus\lbrace v\rbrace}$. Now apply (1).
 
-Indeed, each independent set meets the clique at most once, so every $Q_S$ is affine in these coordinates jointly. In $Q_V$ their coefficients $-Q_{V\setminus N[v]}$ are fixed and negative. Thus the average new $Q_V$ is positive. Choose an update with $Q_V>0$. The segment to it has $Q_V>0$ throughout. If some subfamily polynomial vanished, consider the first zero among the finitely many polynomials. At that instant all are nonnegative. By (3), adjoining a vertex can only decrease a polynomial. Enlarging the zero subfamily to $V$ would give $Q_V\le0$, a contradiction.
+**Choice.** Let $p$ be safe. Suppose finitely many nonnegative vectors, taken with positive probabilities of sum one, all agree with $p$ outside one clique, and their mean is at most $p$ in every coordinate. Then one of them is safe.
 
-## Moves and tickets
+An independent set meets the clique at most once, so every $Q_S$ is affine in the clique coordinates jointly. In $Q_V$ their coefficients $-Q_{V\setminus N[v]}$ are fixed and negative. Thus the mean new $Q_V$ is at least the old one, and some vector has $Q_V>0$. By affinity $Q_V>0$ on the whole segment from $p$ to that vector. If some $Q_S$ ceased to be positive, consider the first zero. There all $Q_S$ are nonnegative, so by (1) adding a vertex can only decrease them. Adding all missing vertices gives $Q_V\le0$, a contradiction.
 
-Let Maker start. Each set watches a fixed $n$ of its points. It suffices to stop Maker taking all the watched points of any set. Write $W(x)$ for the sets watching $x$. Join two sets when they watch a common point. A set reaches at most $Dn+1$ sets in one step allowing a stay, so the graph joining sets at distance at most three has closed neighbourhoods of size at most $M$. Use this last graph for the polynomial.
+## The rule
 
-Initially each set $A$ has received $P_A=0$ labels. When Maker takes $x$, she attacks $U=W(x)$. If $U$ is empty, leave the counts alone and reply arbitrarily if possible. Otherwise use the old counts to form
-
-$$
-y_A=s+P_A,\qquad H=\sum_{A\in U}y_A,\qquad
-w_A=1+\left\lfloor \frac{Ky_A}{H}\right\rfloor\quad(A\in U).
-$$
-
-The shares sum to at most $K+|U|\le B$. Give any surplus to one member so they sum to $B$. Issue $w_A$ new labels to $A$ and increase $P_A$ by this amount. Continue to include blocked sets.
-
-Each label gives one ticket for each of its owner's $n$ watched points. A ticket naming a still free point $z$ marks every set in $W(z)$. A ticket naming a taken point marks just its owner. Each ticket therefore marks its owner. The union of the marks of all $Bn$ tickets is a clique in the distance-three graph. Go from one mark to its owner, then to the second owner, then to the second mark. Both owners watch $x$.
-
-Let $C_A$ count all tickets ever marking $A$, divided by $Bn$. Its weight is $e^{C_A-\lambda}$ until a chosen ticket marks it, then zero permanently. Initially the weights are safe. If a fraction $q$ of the tickets marks $A$, its mean new weight over the choices is $p_A e^q(1-q)\le p_A$. By the choice lemma there is a ticket preserving safety. Fix an order to resolve choices. Since the singleton polynomial is $1-p_A$, every set never marked by a chosen ticket satisfies $C_A<\lambda$.
-
-Breaker takes the named point if free. Otherwise he takes any free watched point of its owner, or any free point if those are exhausted. If the board is full there is no reply. Thus a chosen mark blocks its set whenever a watched point remains free. Incidental blocks need no weight change.
-
-## Paying from reserves
-
-Suppose Maker claims all watched points of $A$ in order $x_1,\ldots,x_n$. Freeze $C_A$ just **before** the final attack. No earlier chosen ticket marked $A$, since a watched point was still free and the reply would have blocked it. Hence $C_A<\lambda$.
-
-Let $H_j$ be the sum used at $x_j$. Each earlier label of every member of $W(x_j)$ issued a ticket naming $x_j$ while that point was free. It marked $A$. For different $j$ these tickets are distinct because they name different points. At $x_j$ they number $H_j-s|W(x_j)|$. Consequently
+Let Maker start. Fix $n$ points in each set and say that the set **watches** them. It suffices to stop Maker taking all points watched by one set. Write $W(x)$ for the sets watching $x$. Put
 
 $$
-\sum_{j=1}^n H_j\le nDs+BnC_A<n(Ds+B\lambda).
+L=\log(Dn),\qquad r=\frac{T(n-1)}L,\qquad a=\frac{r^2}{Dn},\qquad B=\log(4M)+r^2.
 $$
 
-Separately, every label issued to $A$ made $n$ tickets marking it, so before the last attack it had at most $BC_A$ labels. Issue the final batch for accounting purposes even if the board is full. Now $P_A\le B(\lambda+1)$ and $P_A\le Bn$, since $A$ received labels only on these $n$ attacks.
+Each set $A$ has a balance $Y_A$, initially $a$. Let $H_z$ be the sum of $Y_A$ over $A\in W(z)$. Blocked sets stay in these sums and keep their balances up to date. A set is **live** while Breaker has none of its watched points.
 
-The share inequality $w_A\ge Ky_A/H_j$ increases $y_A$ by a factor of at least $1+K/H_j$. The function $f(t)=\log(1+K/t)$ is decreasing and convex for $t>0$ because its derivative $-K/(t(t+K))$ is negative and increasing. Jensen's inequality and the product of the growth factors give
+Suppose Maker takes $x$. For $A\in W(x)$ let $k_A$ be the number of points watched by $A$ that are still free. If $k_A>0$, increase $Y_A$ by $Y_A/(H_xk_A)$, using the old balances. Change no other balance.
+
+For a free point $z$ let $q_z$ be the sum of these increases over $W(z)$. Each $A$ contributes at most $Y_A/H_x$ to the sum of all $q_z$, so that sum is at most $1$. Call $q_z$ the probability of the proposal $z$. The remaining probability goes to the proposal to pass. One proposal will be chosen below. Breaker takes the proposed point. After a pass he takes any free point, if there is one.
+
+## The charge
+
+Give a live set $A$ with $k$ free watched points and $j=\max(k-1,0)$ the charge
+
+```math
+C_A=2r\bigl(T(n-1)-T(j)\bigr)-\tfrac12\bigl(h(n-1)-h(j)\bigr)-r^2\log\frac{Y_A}a+[k=0]\,Y_A+\sum_{z}H_z,
+```
+
+where the last sum runs over the free points watched by $A$. At the start $C_A\le nDa=r^2$.
+
+**Claim.** Maker's move together with the increases raises $C_A$ by at most $t_A$, the sum of $q_z$ over the points watched by $A$ that are free after the move.
+
+The sum of $H_z$ over these points increases by exactly $t_A$. If $A$ does not watch $x$, nothing else changes. If it does, the sum also loses the old value $H_x$. When no watched point is left, the only other change is the new term $Y_A\le H_x$. When $k\ge1$ are left, the other terms change by
 
 $$
-nf(Ds+B\lambda)\le\sum_j f(H_j)\le
-\log\frac{s+P_A}{s}\le\log\left(1+\frac Bs\min\lbrace n,\lambda+1\rbrace\right).
+\frac{2r}{\sqrt k}-\frac1{2k}-r^2\log\left(1+\frac1{kH_x}\right)\le H_x.
 $$
 
-This contradicts (1) without assuming any reply to the final attack. If Breaker starts, he takes any point and deletes the sets containing it. The remaining sets keep their sizes and degrees can only fall. The empty board is immediate.
+To see this, put $w=kH_x+\frac12$ and use $\log(1+1/u)\ge1/(u+\frac12)$ for $u>0$, the midpoint bound for the integral of $1/t$ from $u$ to $u+1$. After multiplication by $kw$ the inequality follows from $(w-r\sqrt k)^2\ge0$.
+
+## The choice
+
+Join two sets when they are at distance at most three in the graph where sets watching a common point are adjacent. In one step, allowing a stay, a set reaches at most $Dn+1$ sets. So closed neighbourhoods have size at most $M$. Let $p_A=e^{C_A-B}$ for a live set and $p_A=0$ for a blocked one. Initially $p_A\le1/(4M)$, so the weights are safe.
+
+After Maker's move and the increases, a proposal $z$ sets to zero the weights of all sets watching $z$. A pass sets none to zero. A live set is hit with probability $t_A$, so its mean new weight is at most $p_Ae^{t_A}(1-t_A)\le p_A$. Under proposals of positive probability a coordinate can change only if its set watches $x$ or a point also watched by some member of $W(x)$. Any two such sets are at distance at most three and so form a clique. Hence some proposal of positive probability keeps the weights safe, and Breaker follows it. If his actual point blocks further sets, their weights drop to zero, which preserves safety. The remaining live sets lost no point to him, so their charges stay the same.
+
+## Maker never completes a set
+
+Safety on a singleton says $1-p_A>0$, so $C_A<B$ for every live set. This holds after every round, including one in which the board is full and Breaker cannot reply. If Maker had taken all points watched by $A$, then $k=j=0$. From $\log v\le v-1$ with $v=Y_A/r^2$ we get $r^2\log(Y_A/a)\le Y_A-r^2+r^2L$. Hence
+
+$$
+C_A\ge2rT(n-1)-r^2L-\frac{h(n-1)}2+r^2=\frac{T(n-1)^2}L-\frac{h(n-1)}2+r^2\ge B
+$$
+
+by (A), a contradiction. If Breaker starts, he takes any point and deletes the sets containing it. The remaining sets keep their sizes and degrees can only fall. The empty board is immediate.
 
 ## The two ranges
 
-The midpoint bound on the integral of $1/t$ from $z$ to $z+1$ gives $\log(1+1/z)\ge1/(z+1/2)$ for $z>0$.
+**Growing degree.** Increase $c$ if necessary so $0<c<2/\sqrt3$. Degree zero is trivial. For $1\le D\le e^{c\sqrt n}$ the left side of (A) is at most $(c\sqrt n+O(\log n))(3c\sqrt n+O(\log n))=(3c^2+o(1))n$. The right side is at least $(2\sqrt n-2)^2=(4-o(1))n$.
 
-**Growing degree.** Increase $c$ if necessary so $0<c<1/\sqrt3$. Degree zero is trivial. Set $K=Dn$ in (2). The midpoint bound shows it is enough that
-
-$$
-\big((1+1/n)\Lambda+3/2\big)\log(1+D(n+1))<n.
-$$
-
-For $1\le D\le e^{c\sqrt n}$, both $Dn+1$ and $1+D(n+1)$ are bounded by $3ne^{c\sqrt n}$. The product is at most $(3c\sqrt n+O(\log n))(c\sqrt n+O(\log n))=(3c^2+o(1))n$. This proves the first claim. The two logarithms explain the square root. Even with arbitrary $K$, (2) requires $n/\Lambda>\log(1+D)$ by $\log(1+x)\le x$.
-
-**Degree at most $n$.** Use the upper bound $D=n\ge319$, $K=1000n^2$, $s=5000n$ and $\lambda=L$ in (1). By the midpoint bound it suffices that $ab<n$ for
+**Degree at most $n$.** Replace $D$ by its upper bound $n$. Since $T^2\ge2rTL-r^2L^2$ for every real $r$, it is enough to find one $r>0$ with $\log(4M)+\frac12h(n-1)+r^2L\le2rT(n-1)$. Take $r=11/6$. As $\log4<1.388$ and $3\log(1+n^{-2})<0.0005$, it suffices that
 
 $$
-a=(1+1/(1000n))L+5.5,\qquad
-b=\log(1+(n+0.001)(L+1)/5).
+1.3885+(6+2r^2)\log n+\frac{h(n-1)}2\le\frac{11}3T(n-1).
 $$
 
-Set $t=n/319$ and $u=\log t\ge0$. Then $n^2+1\le101762t^2$. The inequalities $\log101762<11.533$ and $\log2337<7.758$ follow by substituting the respective right sides for $x$ in $e^x\ge(\sum_{i=0}^5(x/16)^i/i!)^{16}$. Thus
+At $n=79$ use $\log79<4.373$, $h(78)<5.071$ and $T(78)>16.2535$. The left side is below $59.56$ and the right side above $59.59$. From $n$ to $n+1$ the left side grows by less than $14/n$ and the right side by $11/(3\sqrt n)$, which is larger because $\sqrt n>42/11$. This proves the theorem.
 
-$$
-L\le35.6+6u,\qquad a\le41.11+7u,\qquad e^b\le t(2337+383u)\le2337t(1+u).
-$$
-
-Since $\log(1+u)\le u$, we have $b\le7.758+2u$. Comparing the three coefficients gives
-
-$$
-ab\le(41.11+7u)(7.758+2u)<319(1+u+u^2/2)\le319e^u=n.
-$$
-
-This proves the theorem. At $D=n=318$ the [formal endpoint calculation](lean/Endpoint.lean) rules out (1) for all admissible parameters. It leaves the game itself undecided.
+At $D=n=78$ test (A) [fails](lean/Endpoint.lean). It leaves the game itself undecided.

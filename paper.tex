@@ -1,7 +1,7 @@
 \documentclass[11pt]{article}
 \usepackage[hmargin=1in,vmargin=0.91in,letterpaper]{geometry}
 \usepackage{amsmath,amssymb,amsthm,microtype}
-\usepackage[hidelinks]{hyperref}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
 \newtheorem{theorem}{Theorem}
 \newtheorem{lemma}[theorem]{Lemma}
 \newcommand{\F}{\mathcal F}
@@ -14,16 +14,17 @@
 \title{A degree bound for Breaker in Maker--Breaker games}
 \author{Sri Nesan}
 \hypersetup{pdfauthor={Sri Nesan},pdftitle={A degree bound for Breaker in Maker--Breaker games}}
-\date{}
+\date{Version 2, 26 December 2026}
 \begin{document}
 \maketitle
 \vspace{-1.5em}
 \begin{abstract}
 On a finite board, let every winning set have at least $n$ points. Breaker wins
 if each point lies in at most $\exp(c\sqrt n)$ winning sets, for any fixed
-$c<1/\sqrt3$ and all sufficiently large $n$. There is no restriction on the
-number of sets. The pairing bound is $n/2$. Degree at most $n$ suffices for every $n\ge319$,
-answering Problem 2.14 of Ferber, Hefetz, Krivelevich and Stojakovi\'c.
+$c<2/\sqrt3$ and all sufficiently large $n$. There is no restriction on the
+number of sets. Degree at most $n$ suffices for every $n\ge79$,
+which answers Problem 2.14 of Ferber, Hefetz, Krivelevich and Stojakovi\'c.
+The first version of this paper had $1/\sqrt3$ and $319$. The proof here is new and replaces the earlier one.
 \end{abstract}
 
 \section{The result}
@@ -35,48 +36,44 @@ Throughout, $n\ge1$ and $D\ge0$ are integers, $|A|\ge n$ for $A\in\F$, and
 logarithms are natural.
 
 \begin{theorem}\label{main}
-For each real $c<1/\sqrt3$ there is an $n_0(c)$ such that Breaker wins if
+For each real $c<2/\sqrt3$ there is an $n_0(c)$ such that Breaker wins if
 \[
                  n\ge n_0(c)\qquad\text{and}\qquad D\le \exp(c\sqrt n).
 \]
-For $D\le n$, Breaker wins whenever $n\ge319$. Both conclusions hold with
+For $D\le n$, Breaker wins whenever $n\ge79$. Both conclusions hold with
 either player starting.
 \end{theorem}
 
-The best previous general guarantee by degree alone of which we are aware
-is the Hales--Jewett pairing bound $D\le n/2$ \cite[pp.~3--4]{knox},
-\cite[Theorem 11.2, p.~164]{beck}. Ferber, Hefetz, Krivelevich and
-Stojakovi\'c \cite[Problem 2.14, p.~15]{fhks} asked whether $D\le n$ suffices
-for large $n$. Beck's Open Problem 9.1(d) \cite[p.~136]{beck} asks for
-$a^n$ with a fixed $a>1$. Gebauer \cite[Theorem 1.1, p.~2]{geb} disproved
-the much stronger neighbourhood version, part (a). On the degree side,
-Gebauer, Szab\'o and Tardos \cite[Theorem 1.6(i), p.~7]{gst} constructed
-Maker wins with maximum degree at most $(1+o(1))2^n/(en)$.
+Apart from the first version of this paper, the best general guarantee by
+degree alone of which we are aware is the Hales--Jewett pairing bound
+$D\le n/2$ \cite[pp.~3--4]{knox}, \cite[Theorem 11.2, p.~164]{beck}. Ferber,
+Hefetz, Krivelevich and Stojakovi\'c \cite[Problem 2.14, p.~15]{fhks} asked
+whether $D\le n$ suffices for large $n$. Beck's Open Problem 9.1(d)
+\cite[p.~136]{beck} asks for $a^n$ with a fixed $a>1$. That remains open.
+Gebauer \cite[Theorem 1.1, p.~2]{geb} disproved the much stronger
+neighbourhood version, part (a). On the degree side, Gebauer, Szab\'o and
+Tardos \cite[Theorem 1.6(i), p.~7]{gst} constructed Maker wins with maximum
+degree at most $(1+o(1))2^n/(en)$.
 
 The polynomial method for simultaneous control during play is due to
 Chen, Chen and Yang \cite[Lemmas 2.3--2.4, p.~4, and proof of Theorem 1.1,
 p.~6]{ccy}. Davis and OpenAI Codex \cite{shut}
 adapted it to graph shutouts. As there, a weight becomes zero for good after a reply.
-Our contribution is a rule for \emph{growing shares paid from reserves}.
-We apportion labels according to balances that grow with each attack.
-A competing set with a large balance has already paid into a reserve at
-the point just taken. Counting these payments bounds the competition
-over all attacks on a set.
+Our contribution is the rule that sets the probabilities. Every winning set
+holds a balance that grows with each attack. The sets through the attacked
+point share one unit of probability in proportion to their balances, and each
+set spreads its share over the points it \emph{still has free}.
 
-\section{A finite criterion}
-Put $M=(Dn+1)^3$ and $L=1+\log M$. The integer $s$ below is the initial
-balance of a set. Allowing it to vary helps with small values of $n$.
+\section{A finite test}
+For integers $k\ge0$ put
+\[
+   h(k)=\sum_{j=1}^k\frac1j,\qquad T(k)=\sum_{j=1}^k\frac1{\sqrt j}.
+\]
 
 \begin{theorem}\label{finite}
-Let $s,K$ be positive integers, $B=K+D$, and $\lambda\ge L$.
-Breaker wins if
-\begin{equation}\label{crit}
- n\log\left(1+\frac{K}{B\lambda+Ds}\right)>
- \log\left(1+\frac Bs\min\{n,\lambda+1\}\right).
-\end{equation}
-In particular, taking $s=n$ and $\Lambda=\log(4M)$, it suffices that
-\begin{equation}\label{old}
- n\log\left(1+\frac K{(K+D)\Lambda+Dn}\right)>\log(1+K+D).
+Let $n\ge2$, $D\ge1$ and $M=(Dn+1)^3$. Breaker wins, whoever starts, if
+\begin{equation}\label{A}\tag{A}
+   \log(Dn)\,\Bigl(\log(4M)+\tfrac12h(n-1)\Bigr)\le T(n-1)^2 .
 \end{equation}
 \end{theorem}
 
@@ -89,214 +86,208 @@ Call nonnegative weights $p$ safe if, for every $S\subseteq V$,
 \]
 These vectors form the Shearer region in the polynomial formulation of
 Scott and Sokal \cite[Theorems 2.10(b$'$)
-and 4.1, pp.~17--18 and 50]{ss}. Here are proofs of the two facts from
-\cite{ccy} used here. Splitting according to whether $v\in I$ gives
+and 4.1, pp.~17--18 and 50]{ss}. Splitting according to whether $v\in I$ gives
 \begin{equation}\label{del}
  Q_S=Q_{S\setminus\{v\}}-p_v Q_{S\setminus N[v]}\qquad(v\in S).
 \end{equation}
+Replacing some weights of a safe vector by zero leaves it safe, since $Q_S$
+becomes $Q_{S'}$ for the set $S'\subseteq S$ of the other vertices.
+The next lemma is a form of \cite[Lemmas 2.3--2.4]{ccy}.
 
 \begin{lemma}\label{safe}
-If $|N[v]|\le M$ for all $v$ and $\lambda\ge1+\log M$, the constant weights $e^{-\lambda}$ are safe.
-Starting from safe weights, consider a finite nonempty list of nonnegative
-updates, each agreeing with the old vector outside the same clique. If each
-coordinate has mean at most its old value, some update is safe.
+\textup{(i)} If $|N[v]|\le M$ for all $v$, weights in $[0,1/(4M)]$ are safe.
+\textup{(ii)} Let $p$ be safe. Suppose finitely many nonnegative vectors $p^z$,
+taken with positive probabilities of sum one, all agree with $p$ outside one
+clique, and have mean at most $p_v$ in each coordinate $v$. Then some $p^z$ is safe.
 \end{lemma}
 \begin{proof}
-Let $r=e^{-1/M}$. We show $Q_S\ge r Q_{S\setminus\{v\}}>0$ by induction
-on $|S|$, starting from $Q_\varnothing=1$. In $S\setminus\{v\}$ delete the
-remaining neighbours of $v$ one at a time. By induction
-$Q_{S\setminus N[v]}\le r^{-(M-1)} Q_{S\setminus\{v\}}$. Now use
-\eqref{del} and
-$e^{-\lambda}r^{-(M-1)}\le r/M\le1-r$, since $e^{1/M}\ge1+1/M$.
+(i) We show $Q_S\ge(1-\frac1{2M})Q_{S\setminus\{v\}}>0$ by induction on $|S|$,
+starting from $Q_\varnothing=1$. Delete from $S\setminus\{v\}$ the at most
+$M-1$ remaining neighbours of $v$, one at a time. By induction and
+$(1-\frac1{2M})^{M-1}\ge\frac12$, this gives
+$Q_{S\setminus N[v]}\le2Q_{S\setminus\{v\}}$. Now use \eqref{del}.
 
-Each $Q_S$ is affine in the clique coordinates together, since an independent
-set meets the clique at most once. In $Q_V$ their coefficients
-$-Q_{V\setminus N[v]}$ are fixed and negative. Thus the mean of $Q_V$ is
-at least its old value. Choose an update with $Q_V>0$. Along the segment
-to it, $Q_V$ stays positive by affinity. If some $Q_S$ ceased to be positive,
-at the first zero all $Q_T$ would be nonnegative (there are finitely many).
-By \eqref{del}, adding a vertex could then only decrease $Q_T$. Adding all
-missing vertices would give $Q_V\le0$, a contradiction.
+(ii) An independent set meets the clique at most once, so each $Q_S$ is affine
+in the clique coordinates together. In $Q_V$ their coefficients
+$-Q_{V\setminus N[v]}$ are the same for all $p^z$ and negative. Thus the mean
+of $Q_V(p^z)$ is at least $Q_V(p)$, and some $z$ has $Q_V(p^z)>0$. By affinity
+$Q_V$ is positive on the whole segment from $p$ to $p^z$. If some $Q_S$ ceased
+to be positive there, then at the first zero all $Q_S$ would be nonnegative.
+By \eqref{del}, adding a vertex could then only decrease $Q_S$, and adding
+all missing vertices would give $Q_V\le0$, a contradiction.
 \end{proof}
 
-\paragraph{Proof of Theorem~\ref{finite}.}
-Fix $n$ points in each $A$ and say that $A$ \emph{watches} them. It suffices to prevent
-Maker from taking all these points. Write $W(x)$ for the sets watching $x$.
-In the graph joining sets that watch a common point, every closed neighbourhood
-has size at most $Dn+1$. Use its third power for Lemma~\ref{safe}, joining
-distinct sets at distance at most three. From a given set, three successive steps, each
-allowed to stay put, reach at most $(Dn+1)^3=M$ sets.
-
-Initially $P_A=0$. It counts all labels issued to $A$, whether chosen or
-not. When Maker takes $x$, she attacks all sets in $U=W(x)$. If $U$ is empty, do nothing and
-reply arbitrarily if possible. Otherwise, using the old counts, put
+\paragraph{Proof of Theorem~\ref{finite}. The rule.}
+Let Maker start. Fix $n$ points in each set and say that the set
+\emph{watches} them. It suffices to prevent Maker from taking all points
+watched by one set. Write $W(x)$ for the sets watching $x$, so $|W(x)|\le D$.
+Put
 \[
- y_A=s+P_A,\qquad H=\sum_{A\in U}y_A,\qquad
- w_A=1+\left\lfloor\frac{K y_A}{H}\right\rfloor\quad(A\in U).
+ L=\log(Dn)>0,\qquad r=\frac{T(n-1)}L,\qquad a=\frac{r^2}{Dn},\qquad
+ B=\log(4M)+r^2 .
 \]
-The sum of the $w_A$ is at most $K+|U|\le B$. Add any surplus needed to
-reach $B$ to one of them. Give $A$ exactly $w_A$ new labels, increasing
-$P_A$ accordingly. Keep issuing labels even to sets already blocked.
+Each set $A$ has a balance $Y_A$, initially $a$. For a point $z$ let
+$H_z=\sum_{A\in W(z)}Y_A$. Blocked sets stay in all these sums and keep
+their balances up to date. A set is \emph{live} while Breaker has none of its
+watched points.
 
-Each new label of $A$ produces $n$ tickets, one naming each point watched by
-$A$. There are $Bn$ tickets, distinguished by owner, label and point.
-A ticket naming $z$ marks $W(z)$ if $z$ is still free after Maker's move,
-and marks just its owner otherwise. In particular it always marks its owner.
-The union of all marks on this turn is a clique in the third power. Indeed,
-from one mark go to its owner, then to the other owner (both watch $x$),
-then to the other mark. Each step uses at most one edge.
-
-\newpage
-\paragraph{Which ticket to take.}
-Let $C_A$ be the total number of tickets marking $A$ so far, divided by $Bn$.
-Keep weight $p_A=\exp(C_A-\lambda)$ until a \emph{chosen} ticket marks
-$A$, and zero thereafter. Initially Lemma~\ref{safe} applies. If a fraction
-$q$ of this turn's tickets mark $A$, then $C_A$ increases by $q$ and the
-mean new weight is $p_A e^q(1-q)\le p_A$ by $1-q\le e^{-q}$.
-Only clique coordinates can change. Pick one ticket preserving safety, as
-in Lemma~\ref{safe}, breaking ties in a fixed order. Since
-$Q_{\{A\}}=1-p_A>0$, any set never marked by a chosen ticket satisfies
-\begin{equation}\label{bound}
-                          C_A<\lambda .
-\end{equation}
-
-Breaker takes the named point if free. Otherwise he takes any free point
-watched by the owner, or any free point if none of those remains. If no
-point remains, no reply is made. Thus a chosen mark blocks its set whenever
-the set still has a free watched point. Extra sets blocked by a reply need
-no change in weight.
-
-\paragraph{The reserve.}
-Suppose Maker takes all $n$ watched points of $A$, in order $x_1,\ldots,x_n$.
-Use $C_A$ just \emph{before} the last of these moves. No earlier chosen
-ticket marked $A$, since $A$ still had a free watched point and would have
-been blocked. Thus \eqref{bound} holds. In particular no reply to the last
-move will be assumed.
-
-Let $H_j$ be the sum used at $x_j$. Each earlier label of each member of
-$W(x_j)$ produced a ticket naming $x_j$. That point was still free, so
-the ticket marked $A$. These tickets are distinct even across different
-$j$, since their named points differ. Their number for $x_j$ is
-$H_j-s|W(x_j)|$. Hence
-\begin{equation}\label{sum}
-              \sum_{j=1}^n H_j\le nDs+Bn C_A<n(Ds+B\lambda).
-\end{equation}
-Separately, every label issued to $A$ contributed $n$ marks at $A$.
-Before the last move it therefore had at most $B C_A$ labels. Issue the
-last batch for accounting purposes, even if the board is now full.
-The final number $P_A$ is at most $B(\lambda+1)$ and also at most $Bn$,
-since $A$ receives labels only on these $n$ attacks.
-
-At attack $j$, $w_A\ge K y_A/H_j$, so $y_A$ grows by a factor of at least $1+K/H_j$. The function
-$f(t)=\log(1+K/t)$ is decreasing and convex on $t>0$, since
-$f'(t)=-K/(t(t+K))$ is negative and increasing. By \eqref{sum}, convexity and multiplication of the growth factors,
+Suppose Maker takes $x$. For $A\in W(x)$ let $k_A$ be the number of points
+watched by $A$ that are still free. Using the old balances, increase
 \[
- nf(Ds+B\lambda)\le\sum_{j=1}^n f(H_j)
-    \le\log\frac{s+P_A}{s}
-    \le\log\left(1+\frac Bs\min\{n,\lambda+1\}\right),
+        Y_A\quad\text{by}\quad \frac{Y_A}{H_x k_A}
+        \qquad(A\in W(x),\ k_A>0),
 \]
-contradicting \eqref{crit}. This proves Theorem~\ref{finite}, including
-\eqref{old} since $\log4>1$. If Breaker starts on a nonempty board, take
-any point, delete all sets containing it and apply the result to the remaining
-board. Sizes are unchanged and degrees can only fall. The empty board is
-trivial.\hfill$\square$
+and change no other balance. For a free point $z$ let $q_z$ be the sum of
+these increases over $A\in W(z)$. Each $A$ contributes at most $Y_A/H_x$ to
+$\sum_z q_z$, so $\sum_z q_z\le1$. Call $q_z$ the probability of the proposal
+$z$, and give the remaining probability to the proposal ``pass''.
+One proposal will be chosen below. Breaker takes the proposed point. After a
+pass he takes any free point, if there is one.
+
+\paragraph{The charge.}
+Give a live set $A$ with $k$ free watched points and $j=\max(k-1,0)$ the charge
+\begin{equation}\label{charge}
+\begin{aligned}
+ C_A={}&2r\bigl(T(n-1)-T(j)\bigr)-\tfrac12\bigl(h(n-1)-h(j)\bigr)
+      -r^2\log\frac{Y_A}a\\
+     &+[k=0]\,Y_A+\sum_{z\text{ free, watched by }A}H_z .
+\end{aligned}
+\end{equation}
+At the start $C_A=\sum_zH_z\le nDa=r^2$. We claim that Maker's move together
+with the increases raises $C_A$ by at most
+\[
+             t_A=\sum_{z\text{ free, watched by }A}q_z ,
+\]
+where ``free'' now refers to the position after her move. The sum
+of the $H_z$ over these points increases by exactly $t_A$. If $A$ does not
+watch $x$, nothing else changes. If it does, the sum also loses the old value
+$H_x$. When no watched point is left, the only other change is the new
+term $Y_A\le H_x$. When $k\ge1$ are left, the other terms change by
+\[
+   \frac{2r}{\sqrt k}-\frac1{2k}-r^2\log\Bigl(1+\frac1{kH_x}\Bigr)\le H_x .
+\]
+To see this, put $w=kH_x+\frac12$ and use $\log(1+1/u)\ge1/(u+\frac12)$ for
+$u>0$, the midpoint bound for $\int_u^{u+1}dt/t$. After multiplication by $kw$
+the inequality follows from $(w-r\sqrt k)^2\ge0$.
+
+\paragraph{The choice.}
+Join two sets when they are at distance at most three in the graph where sets
+watching a common point are adjacent. Closed neighbourhoods have at most $M$
+members. Let $p_A=\exp(C_A-B)$ if $A$ is live and $p_A=0$ if it is blocked.
+Initially $p_A\le e^{r^2-B}=1/(4M)$, and Lemma~\ref{safe}(i) applies.
+After Maker's move and the increases, a proposal $z$ sets to zero the weights of
+all sets watching $z$. A pass sets none to zero. A live set is hit with probability
+$t_A$, so its mean new weight is at most $p_Ae^{t_A}(1-t_A)\le p_A$.
+Under proposals of positive probability, a coordinate can change only if its set
+watches $x$ or a point also watched by some member of $W(x)$. Any two such sets are at distance at most three,
+so they form a clique. By Lemma~\ref{safe}(ii) some proposal keeps the
+weights safe, and Breaker follows it. If his actual point blocks further
+sets, their weights drop to zero, which preserves safety. The charges of the
+remaining live sets do not change, since none of their points was taken.
+
+\paragraph{Maker never completes a set.}
+Safety on a singleton says $1-p_A>0$, that is, $C_A<B$ for every live $A$. This
+holds after every round, including one in which the board is full
+and Breaker cannot reply. If Maker had taken all points watched by $A$, then $k=j=0$.
+From $\log v\le v-1$ with $v=Y_A/r^2$ we have
+$r^2\log(Y_A/a)=r^2\log v+r^2L\le Y_A-r^2+r^2L$. Hence
+\[
+ C_A\ge2rT(n-1)-r^2L-\tfrac12h(n-1)+r^2
+     =\frac{T(n-1)^2}L-\tfrac12h(n-1)+r^2\ge B
+\]
+by \eqref{A}, a contradiction. If Breaker starts, he takes any point and
+deletes the sets containing it. Sizes are unchanged and degrees can only
+fall. The empty board is trivial.\hfill$\square$
 
 \section{The two ranges}
 \begin{proof}[Proof of Theorem~\ref{main}]
-For $z>0$,
-\begin{equation}\label{lower}
-               \log(1+1/z)\ge\frac1{z+1/2},
-\end{equation}
-by the midpoint bound for the integral of $1/t$ on $[z,z+1]$.
-For the first assertion we may increase $c$ so that $0<c<1/\sqrt3$.
-The case $D=0$ is trivial. Put $K=Dn$ in \eqref{old}. By \eqref{lower}
-it suffices that
+For the first assertion we may increase $c$ so that $0<c<2/\sqrt3$. The case
+$D=0$ is trivial. For $1\le D\le e^{c\sqrt n}$ the left side of \eqref{A} is at
+most
 \[
-       \big((1+1/n)\Lambda+3/2\big)\log(1+D(n+1))<n.
+ \bigl(c\sqrt n+O(\log n)\bigr)\bigl(3c\sqrt n+O(\log n)\bigr)=(3c^2+o(1))\,n ,
 \]
-For $1\le D\le e^{c\sqrt n}$, both $Dn+1$ and $1+D(n+1)$ are at most
-$3ne^{c\sqrt n}$. Thus the left side is at most
-$(3c\sqrt n+O(\log n))(c\sqrt n+O(\log n))=(3c^2+o(1))n$.
+while $T(n-1)\ge2\sqrt n-2$ makes the right side at least $(4-o(1))n$.
 
-\newpage
-Now take $D=n\ge319$, $K=1000n^2$, $s=5000n$, $\lambda=L$ in
-\eqref{crit}. By \eqref{lower} it suffices to prove $ab<n$, where
-\[
- a=\left(1+\frac1{1000n}\right)L+5.5,\qquad
- b=\log\left(1+\frac{n+0.001}{5}(L+1)\right).
-\]
-Set $t=n/319$ and $u=\log t\ge0$. Since $n^2+1\le101762t^2$,
-\[
- L\le35.6+6u,\qquad a\le41.11+7u,\qquad
- e^b\le t(2337+383u)\le2337t(1+u).
-\]
-Here $\log101762<11.533$ and $\log2337<7.758$ follow by substituting
-each right side for $x$ in the rational lower bound
-$e^x\ge(\sum_{i=0}^5(x/16)^i/i!)^{16}$.
-Thus $b\le7.758+2u$ by $\log(1+u)\le u$ and, by comparing coefficients,
-\[
- ab\le(41.11+7u)(7.758+2u)<319(1+u+u^2/2)\le319e^u=n.\qedhere
-\]
+For the second assertion replace $D$ by its upper bound $n$. As
+$T^2\ge2rTL-r^2L^2$ for every real $r$, \eqref{A} follows if
+$\log(4M)+\frac12h(n-1)+r^2L\le2rT(n-1)$ for a single $r>0$. Take $r=\frac{11}6$. Since
+$\log4<1.388$ and $3\log(1+n^{-2})<0.0005$, it is enough that
+\begin{equation}\label{easy}
+  1.3885+\bigl(6+2r^2\bigr)\log n+\tfrac12h(n-1)\le\tfrac{11}3\,T(n-1).
+\end{equation}
+At $n=79$ we have $\log79<4.373$, $h(78)<5.071$ and $T(78)>16.2535$. The left side is
+below $59.56$ and the right side above $59.59$. From $n$ to $n+1$ the left side
+grows by at most $(6+2r^2+\frac12)/n<14/n$ and the right side by
+$11/(3\sqrt n)$, which is larger as $\sqrt n>42/11$. So \eqref{easy} holds for all $n\ge79$.
 \end{proof}
 
-\paragraph{Why the square root?}
-The initial weight costs a logarithm of the local neighbourhood size.
-A second logarithm measures the possible growth of $y_A$.
-Even optimising $K$ in \eqref{old} cannot remove their product. Its left
-side is at most $n/\Lambda$ by $\log(1+x)\le x$ and its right side is at
-least $\log(1+D)$. Hence \eqref{old} requires $n>3(\log D)^2$ for $D\ge1$.
+\paragraph{How far the test reaches.}
+At $D=n=78$ the two sides of \eqref{A} are $261.32\ldots$ and $260.70\ldots$, so the test
+fails there. This does not say who wins. The $4$ in \eqref{A} is convenient for the
+formal proof. By hand it can be replaced by $e$, as in the first version, and the test
+then passes numerically from $n=77$. The largest $D$ allowed by \eqref{A} grows quickly.
+\begin{center}
+\begin{tabular}{lrrrr}
+$n$ & 79 & 100 & 319 & 1000\\ \hline
+pairing, $\lfloor n/2\rfloor$ & 39 & 50 & 159 & 500\\
+first version, best parameters & 6 & 9 & 320 & $3.5\cdot10^5$\\
+test \eqref{A} & 81 & 227 & 570\,489 & $1.3\cdot10^{12}$
+\end{tabular}
+\end{center}
+
+\section{Comparison with the first version}
+The first version issued whole numbers of labels to the attacked sets. Each
+label made one ticket for each of its owner's $n$ points, whether
+taken or free. A separate count of the tickets at each attacked point, followed by
+convexity, bounded the competition over all attacks. That test had three
+free parameters. All of this is replaced by the balances and the single
+charge \eqref{charge}. What remains is Lemma~\ref{safe}, the third power of the
+intersection graph and the idea that shares grow with the balances.
+
+The old argument is no longer needed. Both of its conclusions are
+special cases of Theorem~\ref{main}. Its finite test is a different inequality.
+In a numerical scan of $2\le n\le400$ we found no $D\ge2$ that it covers and
+\eqref{A} does not. For $D=1$ and $n\ge2$ pairing suffices.
+
+The gain of a factor two in the exponent comes from dividing by $k_A$ instead of $n$.
+When $k$ points are left, a set's balance grows by a factor of about
+$1+1/(kH)$, where $H$ is the sum at the attacked point. The sums $H$ over all attacks
+on one set are paid for by a budget $b$ of about $3\log D$. By Cauchy--Schwarz,
+\[
+   \sum_{k<n}\frac1{kH^{(k)}}\ \ge\ \frac1b\Bigl(\sum_{k<n}\frac1{\sqrt k}\Bigr)^2
+   \approx\frac{4n}b ,
+\]
+where an equal division over $n$ points gives $n/b$. The balance can only grow by
+a factor of about $D$, so a completed set forces $4n\lesssim3(\log D)^2$.
+Both logarithms appear in \eqref{A}, and this method does not reach $a^n$.
 
 \paragraph{The degree threshold.}
 As in Hefetz et al.\ \cite[Ch.~9, p.~118]{book} and Krivelevich
 \cite[Problem 8.3, p.~23]{icm}, let $D(k)$ be the least maximum degree
-of a $k$-uniform family on which Maker wins. In this notation, for each
-fixed $c<1/\sqrt3$ and all sufficiently large $k$,
+of a $k$-uniform family on which Maker wins. For each
+fixed $c<2/\sqrt3$ and all sufficiently large $k$,
 \[
-           \exp(c\sqrt k)<D(k)\le(1+o(1))\frac{2^k}{ek}.
+           \exp(c\sqrt k)<D(k)\le(1+o(1))\frac{2^k}{ek},
 \]
-The lower bound is Theorem~\ref{main} and the upper bound is
-\cite[Theorem 1.6(i), p.~7]{gst}. In particular $D(k)\ge k+1$ for
-$k\ge319$, so the equality $D(k)=\lfloor k/2\rfloor+1$, left open in
-\cite[p.~118]{book}, fails in this range.
-The least cutoff for $D\le n$ is unknown to us. Can one guarantee a win
-at degree $a^n$ for some fixed $a>1$? This remains open
+where the upper bound is \cite[Theorem 1.6(i), p.~7]{gst}. In particular
+$D(k)\ge k+1$ for $k\ge79$, so the equality $D(k)=\lfloor k/2\rfloor+1$, left
+open in \cite[p.~118]{book}, fails in this range. Can one guarantee a win at
+degree $a^n$ for some fixed $a>1$? This remains open
 \cite[Conjecture 2.10, p.~14]{fhks}, \cite[Problem 7.1, p.~35]{gst}.
 
-\paragraph{Computing a reply.}
-By the proof of Lemma~\ref{safe}, a candidate with $Q_V>0$ is safe. With $m=|\F|$, there are at most $Dn$ distinct tickets up to owner and
-named point. Count identical tickets with their multiplicities. With the
-graph stored, testing $Q_V>0$ by subset enumeration costs
-$O(m^2 2^m)$ operations per candidate in exact real arithmetic. For
-computable weights one can instead refine interval bounds for all candidates
-in parallel until some lower bound is positive. Strict positivity ensures
-termination.
-
-\newpage
 \section*{Formal verification}
-Lean 4.34.1 checks Theorem~\ref{finite}
-(\texttt{Hood.wins}, \texttt{Hood.finite\_bound}) and both parts of
-Theorem~\ref{main} (\texttt{Hood.breaker\_exp\_sqrt}, \texttt{Hood.breaker\_degree\_n}).
-The conclusion includes legal replies and prevents a win immediately
-after any Maker move, for either starting order. The Lean files are in the \texttt{lean} folder
-distributed with this paper.
-\par Test \eqref{crit} fails at $D=n=318$ for all parameters (\texttt{Hood.criterion\_fails\_318}).
-
-\par The formal game records Maker's moves in order. A strategy assigns a
-point to each such nonempty history and must be legal whenever a reply
-is possible. To see how the reserve count is encoded, fix $A$.
-Let $R_A$ be the sum of $H_j-s|W(x_j)|$ over attacks already made on
-$A$, and $F_A$ its free watched points. The inductive form of \eqref{sum} is
-\[
- R_A+\sum_{z\in F_A}\sum_{U\in W(z)} P_U\le Bn C_A.
-\]
-When Maker takes a watched point its summand moves to $R_A$. New
-labels increase the remaining summands by at most the new mark count.
-A Breaker move can only remove a summand. Lean also accumulates the
-tangent inequality for $f$ at $Ds+B\lambda$, one attack at a time.
+{\sloppy Lean 4.34.1 checks Theorem~\ref{finite} (\texttt{Hood.wins}) and the two parts of
+Theorem~\ref{main}, which are \texttt{Hood.breaker\_exp\_sqrt} and
+\texttt{Hood.breaker\_degree\_n}. The conclusion includes legal replies and
+prevents a win immediately after any Maker move, for either starting order and for
+families with repeated sets. The failure of \eqref{A} at $D=n=78$ is
+\texttt{Hood.test\_fails\_78}. The table, the scan and the remark on $77$ are
+numerical and are not part of the formal proof. The Lean files are in the
+\texttt{lean} folder of \texttt{github.com/snesan821/breaker-degree}. The first version is commit \texttt{50ae19c} there.\par}
 
 \medskip
-\noindent\textit{Acknowledgements.} OpenAI's GPT-6.3 Astra found and wrote the proof, Anthropic's Claude Opus 5.6
-checked it, and the author takes responsibility for it.
+\noindent\textit{Acknowledgements.} OpenAI's GPT-6.3 Astra found and wrote the proof, Anthropic's Claude Opus 5.6 checked it, drafted this version of the paper, and merged and rebuilt the Lean files. The author takes responsibility for all of it. No mathematician has refereed the paper yet.
 
 \small
 \raggedright

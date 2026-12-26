@@ -1,5 +1,5 @@
 import Strategy
-import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Data.Fintype.Card
 
 namespace Hood
 open Finset
@@ -141,15 +141,17 @@ theorem of_forces {goal : Finset P → Prop} {X : Finset P} {A : I → Finset P}
 def EitherStart (X : Finset P) (A : I → Finset P) : Prop :=
   BreakerWins X A ∧ ∀ y ∈ X, BreakerWins (X.erase y) (fun i : {i // y ∉ A i} => A i.1)
 
-variable [Fintype I] {n D K s : ℕ} {L : ℝ}
+variable [Fintype I] {n D : ℕ} {r : ℝ}
 
-theorem maker_first (hn : 0 < n) (hs : 0 < s) (hk : 0 < K)
-    (hl : initialCost n D ≤ L) (crit : Criterion n D K s L)
+/-- Good n D r is
+    log (4*(D*n+1)^3) + h(n-1)/2 + r^2*log(D*n) ≤ 2*r*T(n-1)
+    with h(k) = 1+1/2+...+1/k and T(k) = 1+1/√2+...+1/√k. -/
+theorem maker_first (hn : 0 < n) (hd : 0 < D) (hr : 0 < r) (good : Good n D r)
     (X : Finset P) (A : I → Finset P) (sub : ∀ i, A i ⊆ X) (size : ∀ i, n ≤ (A i).card)
     (deg : ∀ x ∈ X, (univ.filter fun i => x ∈ A i).card ≤ D) : BreakerWins X A := by
   choose pool inside card using (fun i => exists_subset_card_eq (size i))
   let G : Watch I P n := {
-    r := D
+    D := D
     see := fun x => univ.filter (fun i => x ∈ pool i)
     pool := pool
     agrees := by simp
@@ -163,20 +165,15 @@ theorem maker_first (hn : 0 < n) (hs : 0 < s) (hk : 0 < K)
       · rw [filter_eq_empty_iff.mpr (fun i _ hx => h (sub i (inside i hx)))]
         simp
   }
-  refine of_forces (Watch.start (G:=G) hn hs hk hl crit) ?_
-  intro N ok i win
-  have covered : G.pool i ⊆ N := (inside i).trans win
-  have too := ok i
-  rw [Watch.count,inter_eq_right.mpr covered,G.size] at too
-  exact lt_irrefl _ too
+  exact of_forces (Watch.strict_begin (G:=G) (fun i => (inside i).trans (sub i)) hn hd hr good)
+    (fun N ok i win => ok i ((inside i).trans win))
 
-/-- Theorem 2, equation (1). Indexed sets may repeat. -/
-theorem wins (hn : 0 < n) (hs : 0 < s) (hk : 0 < K)
-    (hl : initialCost n D ≤ L) (crit : Criterion n D K s L)
+/-- The finite test for one value of r. Indexed sets may repeat, either player may start. -/
+theorem wins_at (hn : 0 < n) (hd : 0 < D) (hr : 0 < r) (good : Good n D r)
     (X : Finset P) (A : I → Finset P) (sub : ∀ i, A i ⊆ X) (size : ∀ i, n ≤ (A i).card)
     (deg : ∀ x ∈ X, (univ.filter fun i => x ∈ A i).card ≤ D) : EitherStart X A := by
-  refine ⟨maker_first hn hs hk hl crit X A sub size deg, fun y _ => ?_⟩
-  refine maker_first hn hs hk hl crit _ _
+  refine ⟨maker_first hn hd hr good X A sub size deg, fun y _ => ?_⟩
+  refine maker_first hn hd hr good _ _
     (fun i x hx => mem_erase.mpr ⟨fun e => i.2 (e ▸ hx),sub _ hx⟩)
     (fun i => size _) (fun x hx => le_trans ?_ (deg x (mem_erase.mp hx).2))
   refine card_le_card_of_injOn Subtype.val (fun i hi => ?_) Subtype.val_injective.injOn
@@ -184,29 +181,48 @@ theorem wins (hn : 0 < n) (hs : 0 < s) (hk : 0 < K)
 
 open Real
 
-def lambda (n D : ℝ) := log (4*(D*n+1)^3)
+/-- Test (A) of the paper. -/
+def Test (n D : ℕ) := log ((D:ℝ)*n) * (log (4*((D:ℝ)*n+1)^3) + harm (n-1)/2) ≤ rootSum (n-1)^2
 
-/-- Equation (2), the original finite test with the larger logarithm. -/
-theorem finite_bound (hn : 0 < n) (hk : 0 < K)
-    (test : log (1+(K:ℝ)+D) < n * log (1+K/(((K:ℝ)+D)*lambda n D+D*(n:ℝ))))
-    (X : Finset P) (A : I → Finset P) (sub : ∀ i, A i ⊆ X) (size : ∀ i, n ≤ (A i).card)
-    (deg : ∀ x ∈ X, (univ.filter fun i => x ∈ A i).card ≤ D) : EitherStart X A := by
-  have h : initialCost n D ≤ lambda n D := by
-    unfold initialCost lambda
-    rw [log_mul (by norm_num) (by positivity)]
-    exact add_le_add_left ((le_log_iff_exp_le (by norm_num)).mpr
-      (exp_one_lt_three.le.trans (by norm_num))) _
-  apply wins hn hn hk h _ X A sub size deg
-  apply lt_of_le_of_lt _ test
-  apply log_le_log
-  · have z : 0 ≤ lambda n D := log_nonneg (by
-      have b : (1:ℝ) ≤ (D*(n:ℝ)+1)^3 := one_le_pow₀ (by simp; positivity)
-      linarith)
-    positivity
-  have a := mul_le_mul_of_nonneg_left (min_le_left (n:ℝ) (lambda n D+1))
-    (show 0 ≤ ((K:ℝ)+D)/n by positivity)
-  rw [div_mul_cancel₀ _ (by positivity : (n:ℝ) ≠ 0)] at a
+lemma rootSum_nn (k : ℕ) : 0 ≤ rootSum k := by
+  induction k with
+  | zero => simp [rootSum]
+  | succ k ih => rw [rootSum]; positivity
+
+lemma rootSum_pos {k : ℕ} (hk : 0 < k) : 0 < rootSum k := by
+  obtain ⟨k,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
+  rw [Nat.succ_eq_add_one,rootSum]
+  have := rootSum_nn k
+  positivity
+
+lemma log_size_pos (hn : 2 ≤ n) (hd : 0 < D) : 0 < log ((D:ℝ)*n) := by
+  apply log_pos
+  exact_mod_cast show 1 < D*n by nlinarith
+
+/-- The best r is T(n-1)/log(D*n). -/
+lemma Test.good (hn : 2 ≤ n) (hd : 0 < D) (test : Test n D) :
+    Good n D (rootSum (n-1) / log ((D:ℝ)*n)) := by
+  have lp := log_size_pos hn hd
+  unfold Good base
+  have e : 2*(rootSum (n-1)/log ((D:ℝ)*n))*rootSum (n-1) -
+      (rootSum (n-1)/log ((D:ℝ)*n))^2*log ((D:ℝ)*n) = rootSum (n-1)^2/log ((D:ℝ)*n) := by
+    field_simp; ring
+  have t := (le_div_iff₀' lp).mpr test
   linarith
+
+/-- No other r does better. -/
+lemma Good.test (hn : 2 ≤ n) (hd : 0 < D) (good : Good n D r) : Test n D := by
+  have lp := log_size_pos hn hd
+  unfold Good base at good
+  unfold Test
+  nlinarith [sq_nonneg (rootSum (n-1) - r*log ((D:ℝ)*n)), mul_le_mul_of_nonneg_left good lp.le]
+
+/-- Theorem 2. Either player may start and indexed sets may repeat. -/
+theorem wins (hn : 2 ≤ n) (hd : 0 < D) (test : Test n D)
+    (X : Finset P) (A : I → Finset P) (sub : ∀ i, A i ⊆ X) (size : ∀ i, n ≤ (A i).card)
+    (deg : ∀ x ∈ X, (univ.filter fun i => x ∈ A i).card ≤ D) : EitherStart X A :=
+  wins_at (by omega) hd (div_pos (rootSum_pos (by omega)) (log_size_pos hn hd))
+    (test.good hn hd) X A sub size deg
 
 section Guards
 /-- Guard: the definition is not vacuous. One winning set {p} is lost for Breaker. -/
@@ -234,7 +250,7 @@ end Guards
 end
 end Hood
 
+#print axioms Hood.wins_at
 #print axioms Hood.wins
-#print axioms Hood.finite_bound
 #print axioms Hood.not_wins_point
 #print axioms Hood.not_wins_cherry

@@ -1,150 +1,107 @@
 import Bounds
 
-/-! Sharpness of the linear cutoff for equation (1) only. -/
+/-! The test, not the game: test (A) fails at D = n = 78. -/
 namespace Hood
+open Real
 noncomputable section
-open Real Finset Set
 
-private lemma exp_upper (m : ℕ) {y : ℝ} (hy : 0 ≤ y) :
-    exp (m-y) ≤ 2.718282^m / (∑ i ∈ Finset.range 6, y^i / (Nat.factorial i : ℝ)) := by
-  rw [exp_sub,← mul_one (m:ℝ),exp_nat_mul]
-  have pos : 0 < (∑ i ∈ Finset.range 6, y^i / (Nat.factorial i : ℝ)) :=
-    Finset.sum_pos' (fun _ _ => by positivity) ⟨0,by simp,by norm_num⟩
-  exact div_le_div₀ (by positivity) (pow_le_pow_left₀ (exp_pos _).le
-    (exp_one_lt_d9.le.trans (by norm_num)) m) pos (sum_le_exp_of_nonneg hy 6)
+private lemma mid_step {k : ℝ} (hk : 1 ≤ k) :
+    1/√k ≤ 2*(√(k+1/2) - √(k-1/2)) := by
+  have a := sqrt_pos.mpr (show 0 < k by linarith)
+  have b := sqrt_pos.mpr (show 0 < k+1/2 by linarith)
+  have c := sqrt_pos.mpr (show 0 < k-1/2 by linarith)
+  have sa := sq_sqrt (show 0 ≤ k by linarith)
+  have sb := sq_sqrt (show 0 ≤ k+1/2 by linarith)
+  have sc := sq_sqrt (show 0 ≤ k-1/2 by linarith)
+  have sum : √(k+1/2) + √(k-1/2) ≤ 2*√k := by
+    apply le_of_sq_le_sq _ (by positivity)
+    nlinarith [sq_nonneg (√(k+1/2) - √(k-1/2))]
+  have one : (√(k+1/2) - √(k-1/2)) * (√(k+1/2) + √(k-1/2)) = 1 := by nlinarith
+  have pos : 0 ≤ √(k+1/2) - √(k-1/2) := sub_nonneg.mpr (sqrt_le_sqrt (by linarith))
+  rw [div_le_iff₀ a]
+  nlinarith [mul_le_mul_of_nonneg_left sum pos]
 
-private lemma cost318 : 35.57 ≤ initialCost 318 318 := by
-  unfold initialCost
-  rw [← sub_le_iff_le_add',le_log_iff_exp_le (by norm_num)]
-  rw [show (35.57:ℝ)-1 = (35:ℕ)-0.43 by norm_num]
-  apply le_trans (exp_upper 35 (by norm_num))
-  norm_num [sum_range_succ,Nat.factorial]
+private lemma root_high (m : ℕ) (hm : 3 ≤ m) :
+    rootSum m ≤ rootSum 3 + 2*(√((m:ℝ)+1/2) - √(3.5:ℝ)) := by
+  induction m,hm using Nat.le_induction with
+  | base => norm_num
+  | succ m _ ih =>
+    have s := mid_step (show (1:ℝ) ≤ (m:ℝ)+1 by linarith [(Nat.cast_nonneg m : (0:ℝ) ≤ m)])
+    rw [show (m:ℝ)+1-1/2 = m+1/2 by ring] at s
+    rw [show rootSum (m+1) = rootSum m + 1/√((m:ℝ)+1) from rfl]
+    push_cast
+    linarith
 
-private lemma peak : exp 7.669 ≤ 2141 := by
-  rw [show (7.669:ℝ) = (8:ℕ)-0.331 by norm_num]
-  apply le_trans (exp_upper 8 (by norm_num))
-  norm_num [sum_range_succ,Nat.factorial]
-
-private def curve (t : ℝ) := (318/t - 36.06)*exp t
-private def velocity (t : ℝ) := (318*t - 36.06*t^2 - 318)/t^2 * exp t
-
-private lemma curve_deriv {t : ℝ} (ht : 0 < t) : HasDerivAt curve (velocity t) t := by
-  have d := (((hasDerivAt_const t (318:ℝ)).div (hasDerivAt_id' t) ht.ne').sub_const 36.06).mul (hasDerivAt_exp t)
-  convert! d using 1
-  unfold velocity
-  simp only [Pi.div_apply]
-  field_simp
-  ring
-
-private lemma near_peak {t : ℝ} (lo : 7.668 ≤ t) (hi : t ≤ 7.669) : curve t ≤ 11629 := by
-  have val : 318/t - 36.06 ≤ 318/7.668 - 36.06 := by gcongr
-  exact (mul_le_mul val ((exp_le_exp.mpr hi).trans peak) (exp_pos _).le (by norm_num)).trans
-    (by norm_num)
-
-private lemma curve_bound {t : ℝ} (ht : 2 ≤ t) : curve t ≤ 11629 := by
-  have pos : ∀ x ∈ Icc (2:ℝ) 7.668, 0 < x := fun x h => by linarith [h.1]
-  have pos' : ∀ x ∈ Ici (7.669:ℝ), 0 < x := fun x h => by linarith [mem_Ici.mp h]
-  by_cases h : t ≤ 7.668
-  · have mono : MonotoneOn curve (Icc 2 7.668) := by
-      apply monotoneOn_of_hasDerivWithinAt_nonneg (f':=velocity) (convex_Icc _ _)
-        (fun x hx => (curve_deriv (pos x hx)).continuousAt.continuousWithinAt)
-        (fun x hx => (curve_deriv (pos x (interior_subset hx))).hasDerivWithinAt)
-      intro x hx
-      obtain ⟨l,r⟩ := mem_Icc.mp (interior_subset hx)
-      unfold velocity
-      have hprod := mul_nonneg (sub_nonneg.mpr l) (sub_nonneg.mpr r)
-      exact mul_nonneg (div_nonneg (by nlinarith) (sq_nonneg _)) (exp_pos _).le
-    exact (mono ⟨ht,h⟩ ⟨by norm_num,le_rfl⟩ h).trans (near_peak le_rfl (by norm_num))
-  by_cases k : t ≤ 7.669
-  · exact near_peak (le_of_not_ge h) k
-  have anti : AntitoneOn curve (Ici 7.669) := by
-    apply antitoneOn_of_hasDerivWithinAt_nonpos (f':=velocity) (convex_Ici _)
-      (fun x hx => (curve_deriv (pos' x hx)).continuousAt.continuousWithinAt)
-      (fun x hx => (curve_deriv (pos' x (interior_subset hx))).hasDerivWithinAt)
-    intro x hx
-    have u := mem_Ici.mp (interior_subset hx)
-    unfold velocity
-    exact mul_nonpos_of_nonpos_of_nonneg
-      (div_nonpos_of_nonpos_of_nonneg (by nlinarith [sq_nonneg (x-7.669)]) (sq_nonneg _))
-      (exp_pos _).le
-  have l := le_of_not_ge k
-  exact (anti (mem_Ici.mpr le_rfl) l l).trans (near_peak (by norm_num) le_rfl)
-
-
-private lemma exp_bound318 {r : ℝ} (hr : 0 < r) :
-    318/(36.06+r) ≤ log (1+11629/r) := by
-  let t := 318/(36.06+r)
-  have pt : 0 < t := by unfold t; positivity
-  have prod : t * (36.06+r) = 318 := div_mul_cancel₀ _ (by positivity)
-  have rt : 318/t - 36.06 = r := by
-    rw [sub_eq_iff_eq_add, div_eq_iff pt.ne']; linarith
-  apply (le_log_iff_exp_le (by positivity)).mpr
-  change exp t ≤ _
-  rw [← sub_le_iff_le_add',le_div_iff₀ hr]
-  by_cases big : 2 ≤ t
-  · have f := curve_bound big
-    rw [curve,rt] at f
-    nlinarith
-  have e : exp t ≤ 9 := by
-    have m : exp 2 = exp 1 * exp 1 := by rw [← exp_add]; norm_num
-    apply le_trans (exp_le_exp.mpr (le_of_not_ge big))
-    rw [m]; nlinarith [exp_one_lt_three,exp_pos 1]
-  have low := mul_le_mul_of_nonneg_right (add_one_le_exp (-t)) (exp_pos t).le
-  rw [exp_neg,inv_mul_cancel₀ (exp_pos t).ne'] at low
-  have up : exp t - 1 ≤ 9*t := by nlinarith
-  nlinarith [mul_le_mul_of_nonneg_right up hr.le]
-
-private lemma trapezoid {z : ℝ} (hz : 35 ≤ z) : log (1+1/z) ≤ 1/(z+0.49) := by
-  have p : 0 < z := by linarith
-  let x := 1/(2*z+1)
-  have h : x < 1 := (div_lt_iff₀ (by positivity : 0 < 2*z+1)).mpr (by linarith)
-  have u := log_div_le_sum_range_add (by unfold x; positivity) h 0
-  have eq : (1+x)/(1-x) = 1+1/z := by
-    rw [div_eq_iff (by linarith : 1-x ≠ 0)]
-    unfold x
-    field_simp
-    ring
-  rw [eq] at u
-  simp only [sum_range_zero,zero_add,mul_zero,pow_one] at u
-  have dx : 0 < 1-x^2 := by nlinarith [show 0 < x by unfold x; positivity]
-  have tr : 2*(x/(1-x^2)) = (2*z+1)/(2*z*(z+1)) := by
-    rw [← mul_div_assoc,div_eq_div_iff dx.ne' (by positivity)]
-    unfold x
-    field_simp
-    ring
-  have tv : (2*z+1)/(2*z*(z+1)) ≤ 1/(z+0.49) := by
-    rw [div_le_div_iff₀ (by positivity) (by positivity)]; linarith
+private lemma root77 : rootSum 77 ≤ 16.151 := by
+  have e2 : 1/√2 ≤ (0.70711:ℝ) := by
+    rw [div_le_iff₀ (by positivity)]
+    linarith [(le_sqrt (by norm_num) (by norm_num)).mpr (show (1.41421:ℝ)^2 ≤ 2 by norm_num)]
+  have e3 : 1/√3 ≤ (0.57736:ℝ) := by
+    rw [div_le_iff₀ (by positivity)]
+    linarith [(le_sqrt (by norm_num) (by norm_num)).mpr (show (1.73205:ℝ)^2 ≤ 3 by norm_num)]
+  have z : rootSum 3 ≤ (2.28447:ℝ) := by
+    norm_num [rootSum]
+    rw [one_div] at e2 e3
+    linarith
+  have h := root_high 77 (by decide)
+  have b : √(((77:ℕ):ℝ)+1/2) ≤ 8.80341 := sqrt_le_iff.mpr (by norm_num)
+  have c : (1.87082:ℝ) ≤ √(3.5:ℝ) := (le_sqrt (by norm_num) (by norm_num)).mpr (by norm_num)
   linarith
 
-/-- No choice of the parameters in (1) covers n = D = 318.
-    This is a statement about the test, not an assertion that Maker wins. -/
-theorem criterion_fails_318 {s K L : ℝ} (hs : 0 < s) (hk : 0 < K)
-    (hl : initialCost 318 318 ≤ L) : ¬ Criterion 318 318 K s L := by
-  let r := 318*s/(K+318)
-  let z := budget 318 K s L / K
-  have rp : 0 < r := by unfold r; positivity
-  have lb := cost318.trans hl
-  have lp : 0 < L := by linarith
-  have rz : 35.57+r ≤ z := by
-    have eq : z = (K+318)/K * (L+r) := by unfold z r budget; field_simp
-    rw [eq]
-    have : 1 ≤ (K+318)/K := by rw [le_div_iff₀ hk]; linarith
-    nlinarith [mul_le_mul_of_nonneg_right this (by positivity : 0 ≤ L+r)]
-  have changevar : K/budget 318 K s L = 1/z := by unfold z; rw [one_div,inv_div]
-  unfold Criterion
-  rw [changevar,not_lt]
-  calc
-    _ ≤ 318 * (1/(z+0.49)) := by gcongr; exact trapezoid (by linarith)
-    _ ≤ 318/(36.06+r) := by rw [← mul_div_assoc,mul_one]; apply div_le_div_of_nonneg_left (by norm_num) (by positivity); linarith
-    _ ≤ _ := exp_bound318 rp
-    _ ≤ _ := by
-      apply log_le_log (by positivity)
-      have small : 36.57 ≤ min 318 (L+1) := le_min (by norm_num) (by linarith)
-      have eq : 11629/r = (K+318)/s * (11629/318) := by unfold r; field_simp
-      rw [eq]
-      gcongr
-      exact le_trans (by norm_num) small
+private lemma log78 : (4.3564:ℝ) ≤ log 78 := by
+  have s := le_log_one_add_of_nonneg (show (0:ℝ) ≤ 0.025 by norm_num)
+  have e : (2:ℝ)^6*(1+0.025)^8 ≤ 78 := by norm_num
+  have l := log_le_log (by norm_num) e
+  rw [log_mul (by norm_num) (by norm_num),log_pow,log_pow] at l
+  norm_num at l s
+  linarith [log_two_gt_d9]
 
+private lemma harm_low (k : ℕ) (hk : 10 ≤ k) :
+    harm 10 + log ((k:ℝ)+1) - log 11 ≤ harm k := by
+  induction k,hk using Nat.le_induction with
+  | base => norm_num
+  | succ k _ ih =>
+    have p : (0:ℝ) < (k:ℝ)+1 := by positivity
+    have l := log_le_sub_one_of_pos (show 0 < ((k:ℝ)+1+1)/(k+1) by positivity)
+    rw [log_div (by positivity) p.ne',show ((k:ℝ)+1+1)/(k+1)-1 = 1/(k+1) by field_simp; ring] at l
+    rw [show harm (k+1) = harm k + 1/((k:ℝ)+1) from rfl]
+    push_cast
+    linarith
+
+private lemma harm77 : (4.87:ℝ) ≤ harm 77 := by
+  have h := harm_low 77 (by decide)
+  have t : (2.92:ℝ) ≤ harm 10 := by norm_num [harm]
+  have l : log 11 ≤ 2.4051 := by
+    have e : (11:ℝ) ≤ 2^3*(1.0407)^8 := by norm_num
+    have l := log_le_log (by norm_num) e
+    rw [log_mul (by norm_num) (by norm_num),log_pow,log_pow] at l
+    norm_num at l
+    linarith [log_two_lt_d9,log_le_sub_one_of_pos (show (0:ℝ) < 1.0407 by norm_num)]
+  rw [show ((77:ℕ):ℝ)+1 = 78 by norm_num] at h
+  linarith [log78]
+
+/-- At D = n = 78 the finite test fails. This says nothing about who wins the game there. -/
+theorem test_fails_78 : ¬ Test 78 78 := by
+  unfold Test
+  rw [not_le,show (78-1:ℕ) = 77 from rfl]
+  have l : log (((78:ℕ):ℝ)*(78:ℕ)) = 2*log 78 := by
+    push_cast; rw [log_mul (by norm_num) (by norm_num)]; ring
+  have b : 1.386 + 6*log 78 ≤ log (4*(((78:ℕ):ℝ)*(78:ℕ)+1)^3) := by
+    have h := log_le_log (by norm_num) (show (2:ℝ)^2*78^6 ≤ 4*(((78:ℕ):ℝ)*(78:ℕ)+1)^3 by norm_num)
+    rw [log_mul (by norm_num) (by norm_num),log_pow,log_pow] at h
+    norm_num at h ⊢
+    linarith [log_two_gt_d9]
+  rw [l]
+  have t := pow_le_pow_left₀ (rootSum_nn 77) root77 2
+  have m := mul_le_mul (show (8.7128:ℝ) ≤ 2*log 78 by linarith [log78])
+    (show (29.959:ℝ) ≤ log (4*(((78:ℕ):ℝ)*(78:ℕ)+1)^3) + harm 77/2 by linarith [log78,harm77])
+    (by norm_num) (by linarith [log78])
+  norm_num at t m ⊢
+  linarith
+
+/-- Hence no r works in the inequality of `wins_at` either. -/
+theorem criterion_fails_78 (r : ℝ) : ¬ Good 78 78 r :=
+  fun g => test_fails_78 (g.test (by norm_num) (by norm_num))
 end
 end Hood
-#print axioms Hood.criterion_fails_318
+#print axioms Hood.criterion_fails_78
