@@ -10,13 +10,13 @@ All logarithms are natural. Let $K,s$ be positive integers and put $B=K+D$, $M=(
 
 $$
 n\log\left(1+\frac K{B\lambda+Ds}\right)>
-\log\left(1+\frac Bs\min\lbrace n,\lambda+1\rbrace\right). \tag{1}
+\log\left(1+\frac Bs\min\lbrace n,\lambda+1\rbrace\right). \qquad\text{(1)}
 $$
 
 With $s=n$ and $\Lambda=\log(4M)>L$, a simpler sufficient condition is
 
 $$
-n\log\left(1+\frac K{(K+D)\Lambda+Dn}\right)>\log(1+K+D). \tag{2}
+n\log\left(1+\frac K{(K+D)\Lambda+Dn}\right)>\log(1+K+D). \qquad\text{(2)}
 $$
 
 ## One choice for every subfamily
@@ -30,7 +30,7 @@ Q_S=\sum_{\substack{I\subseteq S\\ I\ \mathrm{independent}}}\prod_{v\in I}(-p_v)
 Splitting the sum according to membership of $v\in S$ gives
 
 $$
-Q_S=Q_{S\setminus\lbrace v\rbrace}-p_v Q_{S\setminus N[v]}. \tag{3}
+Q_S=Q_{S\setminus\lbrace v\rbrace}-p_v Q_{S\setminus N[v]}. \qquad\text{(3)}
 $$
 
 **Initialization.** If every closed neighbourhood has size at most $M$, the weights $e^{-\lambda}$ are safe. Put $r=e^{-1/M}$. Starting with $Q_\varnothing=1$, induct on the size of $S$ to prove $Q_S\ge rQ_{S\setminus\lbrace v\rbrace}>0$. From $S\setminus\lbrace v\rbrace$ delete at most $M-1$ neighbours of $v$ one at a time. The induction hypothesis bounds the resulting polynomial by $r^{-(M-1)}Q_{S\setminus\lbrace v\rbrace}$. Now apply (3) and $e^{-\lambda}r^{-(M-1)}\le r/M\le1-r$, where the last inequality follows from $e^{1/M}\ge1+1/M$.
